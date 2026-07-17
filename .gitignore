@@ -1,0 +1,10 @@
+node_modules
+.next
+.next-broken-*
+.env*.local
+*.log
+.data
+public/memory-assets
+.npm-cache
+tmp
+.env.proxy

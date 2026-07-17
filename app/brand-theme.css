@@ -1,0 +1,10 @@
+:root{--cosmic-blue:#0B1026;--starry-purple:#6C4AB6;--magic-gold:#FFD76A;--brand-glass:rgba(108,74,182,.105);--brand-border:rgba(255,215,106,.14)}
+.brand-theme{background:var(--cosmic-blue);color:#f8f7ff}
+.brand-theme .fantasy-world{background:radial-gradient(ellipse at 74% 8%,rgba(108,74,182,.36),transparent 33%),radial-gradient(ellipse at 12% 42%,rgba(108,74,182,.16),transparent 35%),linear-gradient(180deg,#0B1026 0%,#111333 48%,#0B1026 100%)}
+.brand-theme .reveal-world{background:radial-gradient(circle at 50% 8%,rgba(108,74,182,.34),transparent 30%),radial-gradient(circle at 85% 55%,rgba(255,215,106,.05),transparent 28%),linear-gradient(180deg,#0B1026,#111333 62%,#0B1026)}
+.brand-theme .magic-text{background:linear-gradient(90deg,#d8ccff,#FFD76A 58%,#fff0b8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-theme .magic-pill{border-color:rgba(255,215,106,.19);background:rgba(108,74,182,.16);color:#ffe9a8}
+.brand-theme .magic-button{background:linear-gradient(110deg,#fff6d6,#FFD76A);color:#27203f;box-shadow:0 16px 55px rgba(255,215,106,.18),0 10px 45px rgba(108,74,182,.32)}
+.brand-theme .magic-button:hover{box-shadow:0 20px 65px rgba(255,215,106,.28),0 14px 55px rgba(108,74,182,.42)}
+.brand-theme .glass,.brand-theme .world-card,.brand-theme .example-card,.brand-theme .memory-panel,.brand-theme .reveal-card,.brand-theme .memory-cta{border-color:var(--brand-border);background:linear-gradient(145deg,rgba(108,74,182,.12),rgba(11,16,38,.56));box-shadow:inset 0 1px rgba(255,255,255,.07),0 28px 85px rgba(4,6,20,.36)}
+.brand-theme .section-kicker{color:var(--magic-gold)}

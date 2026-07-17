@@ -1,0 +1,3 @@
+"use client";
+import { useEffect } from "react";import { useParams,useRouter } from "next/navigation";
+export function MemoryNavigation(){const {id}=useParams<{id:string}>();const router=useRouter();useEffect(()=>{function handle(event:MouseEvent){const button=(event.target as HTMLElement).closest("button");if(button?.textContent?.includes("Create Our First Memory")){event.preventDefault();event.stopPropagation();router.push(`/memory/create?petId=${encodeURIComponent(id)}`)}}document.addEventListener("click",handle,true);return()=>document.removeEventListener("click",handle,true)},[id,router]);return null}

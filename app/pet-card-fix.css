@@ -1,0 +1,10 @@
+/* Keep reveal identity details below the artwork so the companion remains fully visible. */
+.reveal-card > [class*="inset-x-7"][class*="bottom-7"]{
+  position:relative;
+  inset:auto;
+  margin:.75rem 0 0;
+  width:auto;
+  border-radius:1.35rem;
+  background:rgba(16,18,49,.72);
+  box-shadow:none;
+}

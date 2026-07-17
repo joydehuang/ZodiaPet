@@ -1,0 +1,7 @@
+/* Payments are intentionally hidden for the V1 end-to-end product demo. */
+.memory-cta button span,.memory-cta button + p{display:none}
+.reveal-world:has(input[type="file"]) nav > span{display:none}
+.reveal-world:has(input[type="file"]) section:last-child > p,
+.reveal-world:has(input[type="file"]) section:last-child > div{display:none}
+.reveal-world:has(input[type="file"]) section:last-child button{font-size:0}
+.reveal-world:has(input[type="file"]) section:last-child button:after{content:"Create Memory";font-size:.875rem}

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, CakeSlice, Camera, Sparkles } from "lucide-react";
 import { PetShowcase } from "@/components/pet/PetShowcase";
 import { MagicButton } from "@/components/MagicButton";
 import { BRAND } from "@/lib/brand";
@@ -20,16 +20,28 @@ export function Hero() {
           <Sparkles size={14} /> An AI fantasy companion experience
         </div>
         <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-[-.055em] sm:text-6xl lg:text-[76px]">
-          Meet Your <span className="magic-text">Magical Companion</span> ✨
+          Your <span className="magic-text">Magical Companion</span> Is Waiting ✨
         </h1>
         <p className="mx-auto mt-7 max-w-xl text-lg leading-8 text-indigo-100/60 lg:mx-0 lg:text-xl">
-          Your birthday, personality and cosmic energy create a one-of-a-kind AI pet.
+          Discover the AI pet that was born from your stars.
         </p>
         <MagicButton href="/discover" className="mt-9">
           Discover My Companion
           <ArrowRight size={18} className="transition group-hover:translate-x-1" />
         </MagicButton>
-        <p className="mt-5 text-xs text-white/32">Free to discover · No sign-up</p>
+        <p className="mt-4 text-xs font-medium text-brand-gold/70">
+          Your first companion is free
+        </p>
+        <div
+          className="mx-auto mt-7 flex w-full max-w-[260px] flex-col items-center gap-2 rounded-2xl border border-white/[.08] bg-white/[.035] px-4 py-3 text-left backdrop-blur-md sm:w-fit sm:max-w-none sm:flex-row sm:gap-3 lg:mx-0"
+          aria-label="From birthday to companion birth to AI memories"
+        >
+          <JourneyStep icon={<CakeSlice size={15} />} label="Birthday" />
+          <ArrowRight className="shrink-0 rotate-90 text-brand-gold/45 sm:rotate-0" size={14} />
+          <JourneyStep icon={<Sparkles size={15} />} label="Companion Birth" />
+          <ArrowRight className="shrink-0 rotate-90 text-brand-gold/45 sm:rotate-0" size={14} />
+          <JourneyStep icon={<Camera size={15} />} label="AI Memories" />
+        </div>
       </motion.div>
       <motion.div
         initial={{ opacity: 0, x: 24 }}
@@ -45,5 +57,14 @@ export function Hero() {
         />
       </motion.div>
     </section>
+  );
+}
+
+function JourneyStep({ icon, label }: { icon: React.ReactNode; label: string }) {
+  return (
+    <div className="flex items-center gap-1.5 text-[10px] font-semibold text-white/55 sm:text-xs">
+      <span className="text-brand-gold">{icon}</span>
+      <span className="whitespace-nowrap">{label}</span>
+    </div>
   );
 }

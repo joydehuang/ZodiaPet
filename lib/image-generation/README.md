@@ -1,35 +1,71 @@
 # Image generation service
 
-The frontend calls `/api/generate-memory` and never imports a model SDK or
-selects a provider. The API calls `generateImage()`, which resolves the active
-server-side adapter from `IMAGE_GENERATION_PROVIDER`.
+The UI calls ZodiaPet's `/api/generate-memory` route and never imports a model
+SDK, selects a provider, or sends a provider API key. The server-side flow is:
 
-## Current provider
+`MemoryGeneratorService -> ImageGenerationService -> ImageProvider`
 
-`huggingface` is registered in `index.ts` and implemented by
-`HuggingFaceImageProvider`. Its model and routed inference provider are
-configured with `HF_IMAGE_MODEL` and `HF_INFERENCE_PROVIDER`.
+## Contract
 
-## Adding OpenAI or Replicate
+`ImageGenerationService.generate()` receives:
 
-1. Create an adapter that implements `ImageGenerationProvider`.
-2. Use `referenceImages` when the provider supports multiple native image
-   inputs. The current Hugging Face adapter receives a pre-composed identity
-   reference sheet while still receiving the structured references.
-3. Convert the provider response into an `ImageGenerationResult` containing a
-   `Blob`, provider ID, and model ID.
-4. Convert provider-specific failures into `ImageGenerationError` values.
-5. Register the factory in `index.ts`.
-6. Set `IMAGE_GENERATION_PROVIDER=openai` or
-   `IMAGE_GENERATION_PROVIDER=replicate` on the server.
+- `user_image`
+- `companion_reference_image`
+- optional `companion_form_background`
+- `scene`
+- the server-built identity-lock prompt
 
-Provider selection is intentionally server-only. Automatic fallback is not
-performed because it can create duplicate paid requests. If fallback is added
-later, it should be an explicit service-layer policy with idempotency and cost
-controls.
+It returns a provider-neutral `generated_memory_image` blob plus internal
+provider/model metadata for server logging.
 
-## Public failures
+## Current provider: Volcengine Ark Seedream
 
-Only `code`, a safe user-facing `message`, and `retryable` are returned to the
-browser. Raw provider messages are logged on the server and must not be stored
-in `error_message` or rendered in the UI.
+`VolcengineSeedreamProvider` sends the user portrait, companion reference, and
+optional Aria Cosmic Form background to Volcengine Ark as ordered Base64 image
+inputs. Seedream returns one image, which is converted to a Blob and persisted
+by ZodiaPet immediately.
+
+```env
+IMAGE_GENERATION_PROVIDER=volcengine
+VOLCENGINE_ARK_API_KEY=...
+VOLCENGINE_IMAGE_MODEL=doubao-seedream-4-0-250828
+VOLCENGINE_IMAGE_SIZE=2K
+VOLCENGINE_IMAGE_WATERMARK=false
+```
+
+Provider credentials are server-only. They must never use a `NEXT_PUBLIC_`
+prefix.
+
+## Optional provider: OpenAI Images API
+
+`OpenAIImageProvider` sends the user photo, companion reference image, and
+optional Cosmic Form background to the Image Edits endpoint as ordered
+`image[]` references. The default model is
+`gpt-image-2`; configure it with:
+
+```env
+IMAGE_GENERATION_PROVIDER=openai
+OPENAI_API_KEY=sk-...
+OPENAI_IMAGE_MODEL=gpt-image-2
+OPENAI_IMAGE_QUALITY=medium
+OPENAI_IMAGE_SIZE=1024x1024
+```
+
+## Future providers
+
+`replicate` and `huggingface` are valid provider IDs. Hugging Face remains an
+available adapter; Replicate is an unregistered extension point until its
+adapter is implemented. OpenAI remains selectable with
+`IMAGE_GENERATION_PROVIDER=openai`.
+
+To add a provider:
+
+1. Implement `ImageProvider`.
+2. Convert the provider response to `generated_memory_image`.
+3. Normalize provider failures to `ImageGenerationError`.
+4. Register the factory in `index.ts`.
+5. Select it with `IMAGE_GENERATION_PROVIDER`.
+
+Automatic fallback is intentionally disabled because it could submit duplicate
+paid image requests. Any future fallback policy should include idempotency and
+explicit cost controls.

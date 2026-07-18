@@ -66,3 +66,36 @@ export async function createPetIdentity(identity: PetDNA) {
   await saveLocal(rows);
   return identity;
 }
+
+export async function updatePetIdentity(identity: PetDNA) {
+  if (supabaseUrl && serviceKey) {
+    const response = await fetch(
+      `${supabaseUrl}/rest/v1/pet_identities?pet_id=eq.${encodeURIComponent(identity.pet_id)}`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${serviceKey}`,
+          apikey: serviceKey,
+          "Content-Type": "application/json",
+          Prefer: "return=representation",
+        },
+        body: JSON.stringify(identity),
+      },
+    );
+    const rows = await response.json();
+    if (!response.ok) {
+      throw new Error(rows.message || "Could not update pet identity.");
+    }
+    return rows[0] as PetDNA;
+  }
+
+  const rows = await localRows();
+  const index = rows.findIndex((row) => row.pet_id === identity.pet_id);
+  if (index < 0) {
+    rows.push(identity);
+  } else {
+    rows[index] = identity;
+  }
+  await saveLocal(rows);
+  return identity;
+}

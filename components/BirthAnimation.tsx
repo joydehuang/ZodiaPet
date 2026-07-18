@@ -6,10 +6,10 @@ import { Sparkles } from "lucide-react";
 
 const stages = [
   "Reading your cosmic energy...",
-  "Finding your personality...",
-  "Creating your companion...",
+  "Searching the stars for your companion...",
   "A magical bond is forming...",
-  "Reveal companion",
+  "Someone is waiting for you...",
+  "Your companion is arriving...",
 ];
 
 const particles = Array.from({ length: 20 }, (_, index) => ({

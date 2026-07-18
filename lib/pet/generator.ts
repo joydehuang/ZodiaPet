@@ -1,5 +1,7 @@
 import { COMPANIONS, CompanionTemplate } from "@/data/companions";
+import { ARIA_FORMS, AriaElement } from "@/data/aria-forms";
 import { getWesternZodiac } from "@/lib/zodiac";
+import { getZodiacElement } from "@/lib/pet/zodiac-element";
 
 export type BirthDateInput = {
   month: number;
@@ -19,6 +21,10 @@ export type GeneratedCompanion = CompanionTemplate & {
   zodiac: string;
   birthdayNumber: number;
   rarity: CompanionRarity;
+  starForm: AriaElement;
+  formName: string;
+  formDescription: string;
+  formBackgroundImage: string;
   story: string;
   created_at: string;
 };
@@ -57,12 +63,16 @@ function validateBirthDate(input: BirthDateInput) {
   if (!valid) throw new Error("Enter a valid birthday.");
 }
 
-function rarityFor(seed: number): CompanionRarity {
-  const roll = seed % 100;
-  if (roll < 48) return "Common";
-  if (roll < 78) return "Rare";
-  if (roll < 94) return "Epic";
-  return "Legendary";
+export function createCompanionStory(
+  companion: Pick<CompanionTemplate, "name" | "traits"> & {
+    starForm?: AriaElement;
+  },
+) {
+  if (companion.name === "Aria" && companion.starForm) {
+    return ARIA_FORMS[companion.starForm].story;
+  }
+  const guidingLight = companion.traits[1].toLowerCase();
+  return `The stars noticed the light of ${guidingLight} within you long before you arrived here. ${companion.name} followed that hidden glow across enchanted skies and sleeping worlds, always knowing it would lead to you. The moment your paths crossed, ${companion.name} chose you—and your journey together began.`;
 }
 
 export function generateCompanion(input: BirthDateInput): GeneratedCompanion {
@@ -73,14 +83,14 @@ export function generateCompanion(input: BirthDateInput): GeneratedCompanion {
   const zodiac = getWesternZodiac(input.month, input.day);
   const birthdayNumber = calculateBirthdayNumber(input);
   const seed = hash(`${birthDate}|${zodiac}|${birthdayNumber}`);
-  const template = COMPANIONS[(seed + birthdayNumber) % COMPANIONS.length];
-  const rarity = template.key === "aria" ? "Legendary" : rarityFor(seed);
-  const story = `On ${new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${birthDate}T00:00:00Z`))}, the ${zodiac} constellation sent a quiet signal across the magical worlds. ${template.name} heard it first. Guided by birthday number ${birthdayNumber}, your ${template.species.toLowerCase()} followed that light until it reached you—and the bond has remained unchanged ever since.`;
+  const template = COMPANIONS.find((companion) => companion.key === "aria");
+  if (!template) throw new Error("Aria's identity is missing.");
+  const rarity = "Legendary";
+  const affinity = getZodiacElement(zodiac);
+  const story = createCompanionStory({
+    ...template,
+    starForm: affinity.element,
+  });
 
   return {
     ...template,
@@ -89,7 +99,69 @@ export function generateCompanion(input: BirthDateInput): GeneratedCompanion {
     zodiac,
     birthdayNumber,
     rarity,
+    starForm: affinity.element,
+    formName: affinity.ariaForm.formName,
+    formDescription: affinity.ariaForm.description,
+    formBackgroundImage: affinity.ariaForm.backgroundImage,
     story,
     created_at: new Date().toISOString(),
+  };
+}
+
+export function normalizeMvpCompanion(
+  companion: GeneratedCompanion,
+): GeneratedCompanion {
+  const aria = COMPANIONS.find((template) => template.key === "aria");
+  if (!aria) return companion;
+  const affinity = getZodiacElement(companion.zodiac);
+  if (
+    companion.key === "aria" &&
+    companion.starForm === affinity.element &&
+    companion.formName === affinity.ariaForm.formName &&
+    companion.formBackgroundImage === affinity.ariaForm.backgroundImage
+  ) {
+    return companion;
+  }
+  return {
+    ...aria,
+    id: companion.id,
+    birthDate: companion.birthDate,
+    zodiac: companion.zodiac,
+    birthdayNumber: companion.birthdayNumber,
+    rarity: "Legendary",
+    starForm: affinity.element,
+    formName: affinity.ariaForm.formName,
+    formDescription: affinity.ariaForm.description,
+    formBackgroundImage: affinity.ariaForm.backgroundImage,
+    story: createCompanionStory({
+      ...aria,
+      starForm: affinity.element,
+    }),
+    created_at: companion.created_at,
+  };
+}
+
+export function restoreAriaCompanion(input: {
+  id: string;
+  zodiac: string;
+  form: string;
+  created_at?: string;
+}): GeneratedCompanion {
+  const aria = COMPANIONS.find((template) => template.key === "aria");
+  if (!aria) throw new Error("Aria's identity is missing.");
+  const affinity = getZodiacElement(input.zodiac);
+  return {
+    ...aria,
+    id: input.id,
+    birthDate: "",
+    zodiac: input.zodiac,
+    birthdayNumber: 1,
+    rarity: "Legendary",
+    starForm: affinity.element,
+    formName: affinity.ariaForm.formName,
+    formDescription: affinity.ariaForm.description,
+    formBackgroundImage: affinity.ariaForm.backgroundImage,
+    story: affinity.ariaForm.story,
+    created_at: input.created_at || new Date().toISOString(),
   };
 }

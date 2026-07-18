@@ -190,9 +190,7 @@ export default function ResultPage() {
         {done && memory?.result_image_url && (
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <a
-              href={memory.result_image_url}
-              download={`zodiapet-${memory.id}.png`}
-              target="_blank"
+              href={`/api/memories/${encodeURIComponent(memory.id)}/download`}
               className="magic-button"
             >
               <Download size={17} />

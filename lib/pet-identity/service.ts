@@ -1,8 +1,14 @@
 import { GeneratedPet } from "@/lib/pet-generation";
 import { SCENES, SceneType } from "@/lib/memory";
 import { loadAsset, saveAsset } from "@/lib/memories/storage";
-import { createPetIdentity, findPetIdentity } from "./repository";
+import {
+  createPetIdentity,
+  findPetIdentity,
+  updatePetIdentity,
+} from "./repository";
 import { PET_REFERENCE_APPEARANCE } from "./reference-config";
+import { ARIA_ELEMENTS, ARIA_FORMS, AriaElement } from "@/data/aria-forms";
+import { getZodiacElement } from "@/lib/pet/zodiac-element";
 import {
   PetAppearance,
   PetConsistencyInput,
@@ -41,6 +47,27 @@ function identityMarker(petId: string) {
 }
 
 export class PetIdentityService {
+  getAriaFormContext(identity: PetDNA) {
+    if (identity.name !== "Aria") return null;
+    const metadata = identity.metadata || {};
+    const zodiac = typeof metadata.zodiac === "string" ? metadata.zodiac : "";
+    const storedElement =
+      typeof metadata.star_form === "string"
+        ? metadata.star_form
+        : typeof metadata.starForm === "string"
+          ? metadata.starForm
+          : "";
+    const element = ARIA_ELEMENTS.includes(storedElement as AriaElement)
+      ? (storedElement as AriaElement)
+      : getZodiacElement(zodiac).element;
+    const form = ARIA_FORMS[element];
+    return {
+      zodiac: zodiac || form.zodiac[0],
+      element,
+      form,
+    };
+  }
+
   async loadPetIdentity(petId: string): Promise<PetDNA> {
     if (!petId) throw new PetIdentityError("pet_id is required.", 400);
     const identity = await findPetIdentity(petId);
@@ -62,7 +89,19 @@ export class PetIdentityService {
     const existing = await findPetIdentity(pet.id);
     if (existing) {
       this.assertDNA(existing);
-      return existing;
+      const requestedForm =
+        typeof pet.star_form === "string" ? pet.star_form : undefined;
+      const existingForm =
+        typeof existing.metadata?.star_form === "string"
+          ? existing.metadata.star_form
+          : undefined;
+      if (
+        existing.name === pet.pet_name &&
+        existing.species === pet.species &&
+        existingForm === requestedForm
+      ) {
+        return existing;
+      }
     }
 
     if (!referenceImage.type.startsWith("image/") || referenceImage.size === 0) {
@@ -72,13 +111,12 @@ export class PetIdentityService {
     if (generatedAppearance.species !== pet.species) {
       throw new PetIdentityError("Pet species and appearance DNA do not match.");
     }
-    if (!pet.animal || !PET_REFERENCE_APPEARANCE[pet.animal]) {
-      throw new PetIdentityError("Pet reference archetype is missing.");
-    }
-    const appearance: PetAppearance = {
-      species: pet.species,
-      ...PET_REFERENCE_APPEARANCE[pet.animal],
-    };
+    const archetypeAppearance = pet.animal
+      ? PET_REFERENCE_APPEARANCE[pet.animal]
+      : undefined;
+    const appearance: PetAppearance = archetypeAppearance
+      ? { species: pet.species, ...archetypeAppearance }
+      : generatedAppearance;
     const personality = Array.isArray(pet.personality_traits)
       ? pet.personality_traits.filter(
           (trait): trait is string => typeof trait === "string" && Boolean(trait),
@@ -104,7 +142,9 @@ export class PetIdentityService {
       created_at: new Date().toISOString(),
     };
     this.assertDNA(identity);
-    return createPetIdentity(identity);
+    return existing
+      ? updatePetIdentity(identity)
+      : createPetIdentity(identity);
   }
 
   buildGenerationPrompt(identity: PetDNA, scene: SceneType) {
@@ -114,19 +154,29 @@ export class PetIdentityService {
     const appearance = Object.entries(identity.appearance)
       .map(([key, value]) => `${key}: ${value}`)
       .join("; ");
+    const ariaForm = this.getAriaFormContext(identity);
 
     return [
       "Create one premium cinematic fantasy portrait, not a reference sheet or split screen.",
-      "The input reference sheet contains the person on the LEFT and their pet on the RIGHT.",
-      "Preserve the person's recognizable facial identity from the left reference.",
-      `${identityMarker(identity.pet_id)}. The pet on the right is the authoritative visual reference for the same recurring character.`,
+      "The first input image is the authoritative reference for the person. The second input image is the authoritative reference for their companion.",
+      ariaForm
+        ? `The third input image is the atmosphere reference for Aria's ${ariaForm.form.formName}. Use its elemental colors, light and cosmic mood as environmental inspiration only; it is not a character reference.`
+        : "",
+      "Preserve the person's recognizable facial identity from the first reference.",
+      `${identityMarker(identity.pet_id)}. The pet in the second reference is the same recurring character and must not be replaced or redesigned.`,
       `Pet name: ${identity.name}. Species: ${identity.species}.`,
       `Permanent Pet DNA: ${appearance}.`,
       `Personality: ${identity.personality.join(", ")}.`,
+      ariaForm
+        ? `Cosmic affinity: ${ariaForm.zodiac}, ${ariaForm.element} element. Star Form: ${ariaForm.form.formName}. ${ariaForm.form.description}`
+        : "",
+      ariaForm
+        ? "ARIA IDENTITY LOCK: Aria remains the same golden baby dragon with purple galaxy wings, large expressive eyes, crystal necklace and cute baby proportions. The Star Form changes only the surrounding elemental atmosphere and light accents; never redesign or recolor Aria."
+        : "",
       "IDENTITY PRESERVATION IS NON-NEGOTIABLE: keep the exact pet species, body silhouette, proportions, face shape, eye color, coat or scale colors, markings, feature and accessory shown in the reference. Do not redesign, recolor, replace, age, mutate, or add/remove wings, horns, ears, tail, markings, clothing, or accessories.",
       `Scene: ${sceneConfig.description}`,
       "Show one person and this one pet naturally together in a single integrated scene. Cinematic fantasy, warm emotional bond, magical atmosphere, polished lighting, professional illustration, high quality. No duplicate characters, no text, no watermark.",
-    ].join(" ");
+    ].filter(Boolean).join(" ");
   }
 
   async loadReferenceImage(identity: PetDNA, origin: string) {

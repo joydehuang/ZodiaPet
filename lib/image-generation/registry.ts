@@ -1,30 +1,27 @@
 import {
   IMAGE_GENERATION_PROVIDER_IDS,
-  ImageGenerationInput,
-  ImageGenerationProvider,
-  ImageGenerationProviderFactory,
+  ImageProvider,
+  ImageProviderFactory,
   ImageGenerationProviderId,
-  ImageGenerationResult,
 } from "./types";
-import {
-  normalizeImageGenerationError,
-  providerConfigurationError,
-} from "./errors";
+import { providerConfigurationError } from "./errors";
 
 const providerFactories = new Map<
   ImageGenerationProviderId,
-  ImageGenerationProviderFactory
+  ImageProviderFactory
 >();
 
-export function registerImageGenerationProvider(
+export function registerImageProvider(
   id: ImageGenerationProviderId,
-  factory: ImageGenerationProviderFactory,
+  factory: ImageProviderFactory,
 ) {
   providerFactories.set(id, factory);
 }
 
+export const registerImageGenerationProvider = registerImageProvider;
+
 function configuredProviderId(): ImageGenerationProviderId {
-  const configured = process.env.IMAGE_GENERATION_PROVIDER || "huggingface";
+  const configured = process.env.IMAGE_GENERATION_PROVIDER || "volcengine";
   if (
     !IMAGE_GENERATION_PROVIDER_IDS.includes(
       configured as ImageGenerationProviderId,
@@ -37,9 +34,9 @@ function configuredProviderId(): ImageGenerationProviderId {
   return configured as ImageGenerationProviderId;
 }
 
-export function getImageGenerationProvider(
+export function getImageProvider(
   id: ImageGenerationProviderId = configuredProviderId(),
-): ImageGenerationProvider {
+): ImageProvider {
   const factory = providerFactories.get(id);
   if (!factory) {
     throw providerConfigurationError(
@@ -50,13 +47,4 @@ export function getImageGenerationProvider(
   return factory();
 }
 
-export async function generateImage(
-  input: ImageGenerationInput,
-): Promise<ImageGenerationResult> {
-  const provider = getImageGenerationProvider();
-  try {
-    return await provider.generate(input);
-  } catch (error) {
-    throw normalizeImageGenerationError(error, provider.id);
-  }
-}
+export const getImageGenerationProvider = getImageProvider;

@@ -4,6 +4,7 @@ import "./reveal.css";
 import "./brand-theme.css";
 import "./payment-hidden.css";
 import "./pet-card-fix.css";
+import { RoutePreloader } from "@/components/RoutePreloader";
 
 export const metadata: Metadata = {
   title: "ZodiaPet — Your Magical Companion",
@@ -14,7 +15,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="brand-theme font-sans antialiased">{children}</body>
+      <body className="brand-theme font-sans antialiased">
+        <RoutePreloader />
+        {children}
+      </body>
     </html>
   );
 }

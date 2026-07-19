@@ -96,6 +96,55 @@ export async function createPetReferenceImage(animal: ChineseZodiac) {
   return canvasBlob(canvas);
 }
 
+export async function createCompanionReferenceImage(companion: {
+  image: string;
+  imagePosition?: string;
+  imageFilter?: string;
+}) {
+  if (!companion.image.includes("cosmic-pets-atlas")) {
+    const response = await fetch(companion.image, { cache: "no-store" });
+    if (!response.ok) throw new Error("Could not load companion reference image.");
+    const blob = await response.blob();
+    if (!blob.type.startsWith("image/") || blob.size === 0) {
+      throw new Error("Companion reference image is invalid.");
+    }
+    return blob;
+  }
+
+  const image = await loadImage(companion.image);
+  const [horizontal = "0%", vertical = "0%"] = (
+    companion.imagePosition || "0% 0%"
+  ).split(" ");
+  const column = Math.max(
+    0,
+    Math.min(3, Math.round(Number.parseFloat(horizontal) / (100 / 3))),
+  );
+  const row = Math.max(
+    0,
+    Math.min(2, Math.round(Number.parseFloat(vertical) / 50)),
+  );
+  const sourceWidth = image.naturalWidth / 4;
+  const sourceHeight = image.naturalHeight / 3;
+  const canvas = document.createElement("canvas");
+  canvas.width = 768;
+  canvas.height = 768;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas is unavailable.");
+  context.filter = companion.imageFilter || "none";
+  context.drawImage(
+    image,
+    column * sourceWidth,
+    row * sourceHeight,
+    sourceWidth,
+    sourceHeight,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
+  return canvasBlob(canvas);
+}
+
 export async function buildIdentityReferenceSheet(
   userPhoto: Blob,
   petReferenceUrl: string,

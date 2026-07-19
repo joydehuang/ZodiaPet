@@ -2,289 +2,301 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Image from "next/image";
-import { motion } from "framer-motion";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  ImagePlus,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, Check, ShieldCheck, Sparkles } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { PetOrb } from "@/components/pet-orb";
-import { GeneratedPet } from "@/lib/pet-generation";
-import { SCENES, SceneType } from "@/lib/memory";
-import {
-  buildIdentityReferenceSheet,
-  createPetReferenceImage,
-} from "@/lib/pet-identity/client";
+import { MagicButton } from "@/components/MagicButton";
+import { PhotoUploader } from "@/components/memory/PhotoUploader";
+import { SceneSelector } from "@/components/memory/SceneSelector";
+import { AriaFormDisplay } from "@/components/pet/AriaFormDisplay";
+import { AriaElement } from "@/data/aria-forms";
+import { getSavedCompanion } from "@/lib/companion-storage";
+import { SceneType } from "@/lib/memory";
+import { getZodiacElement } from "@/lib/pet/zodiac-element";
 
-type Pet = GeneratedPet & { owner: string; reference_image?: string };
+type MemoryCompanion = {
+  id: string;
+  name: string;
+  species: string;
+  traits: string[];
+  image: string;
+  imagePosition?: string;
+  imageFilter?: string;
+  referenceImage?: string;
+  zodiac: string;
+  starForm: AriaElement;
+  formName: string;
+  formDescription: string;
+  formBackgroundImage: string;
+};
 
-function cachePet(pet: Pet) {
-  const serialized = JSON.stringify(pet);
-  for (const storage of [sessionStorage, localStorage]) {
-    storage.setItem("zodiapet-result", serialized);
-    storage.setItem(`zodiapet-pet-${pet.id}`, serialized);
-    storage.setItem("zodiapet-latest-id", pet.id);
+function normalizePersistedCompanion(value: Record<string, unknown>): MemoryCompanion | null {
+  const id = value.id;
+  const name = value.pet_name || value.name;
+  const species = value.species;
+  const personality = value.personality_traits || value.personality;
+  const referenceImage = value.reference_image;
+  const zodiac = value.zodiac;
+  if (
+    typeof id !== "string" ||
+    typeof name !== "string" ||
+    typeof species !== "string" ||
+    !Array.isArray(personality) ||
+    typeof referenceImage !== "string" ||
+    typeof zodiac !== "string"
+  ) {
+    return null;
   }
-}
-
-async function persistLegacyIdentity(pet: Pet) {
-  const reference = await createPetReferenceImage(pet.animal);
-  const form = new FormData();
-  form.set("pet", JSON.stringify(pet));
-  form.set("reference", reference, `${pet.id}.png`);
-  const response = await fetch("/api/pets", { method: "POST", body: form });
-  const value = await response.json();
-  if (!response.ok) {
-    throw new Error(value.error || "Could not save companion identity.");
-  }
-  return value as Pet;
+  const affinity = getZodiacElement(zodiac);
+  return {
+    id,
+    name,
+    species,
+    traits: personality.filter((trait): trait is string => typeof trait === "string"),
+    image: referenceImage,
+    referenceImage,
+    zodiac: affinity.zodiac,
+    starForm: affinity.element,
+    formName: affinity.ariaForm.formName,
+    formDescription: affinity.ariaForm.description,
+    formBackgroundImage: affinity.ariaForm.backgroundImage,
+  };
 }
 
 export default function MemoryCreatePage() {
   const router = useRouter();
   const query = useSearchParams();
-  const queryPetId = query.get("petId");
-  const [pet, setPet] = useState<Pet | null>(null);
+  const queryCompanionId = query.get("petId");
+  const [companion, setCompanion] = useState<MemoryCompanion | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState("");
   const [scene, setScene] = useState<SceneType | null>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [loadingIdentity, setLoadingIdentity] = useState(true);
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    async function load() {
+    async function loadCompanion() {
       try {
-        const id =
-          queryPetId ||
-          localStorage.getItem("zodiapet-latest-id") ||
-          sessionStorage.getItem("zodiapet-latest-id");
-        const raw = id
-          ? localStorage.getItem(`zodiapet-pet-${id}`) ||
-            sessionStorage.getItem(`zodiapet-pet-${id}`)
-          : localStorage.getItem("zodiapet-result") ||
-            sessionStorage.getItem("zodiapet-result");
-
-        if (id) {
-          const response = await fetch(`/api/pets/${encodeURIComponent(id)}`, {
-            cache: "no-store",
-          });
+        if (queryCompanionId) {
+          const response = await fetch(
+            `/api/pets/${encodeURIComponent(queryCompanionId)}`,
+            { cache: "no-store" },
+          );
           if (response.ok) {
-            const persisted = (await response.json()) as Pet;
-            if (active) {
-              cachePet(persisted);
-              setPet(persisted);
+            const persisted = normalizePersistedCompanion(await response.json());
+            if (active && persisted) {
+              setCompanion(persisted);
+              return;
             }
-            return;
           }
         }
 
-        if (raw) {
-          const migrated = await persistLegacyIdentity(JSON.parse(raw) as Pet);
-          if (active) {
-            cachePet(migrated);
-            setPet(migrated);
-          }
+        const saved = getSavedCompanion();
+        if (active && saved) {
+          setCompanion({
+            id: saved.companion.id,
+            name: saved.companion.name,
+            species: saved.companion.species,
+            traits: [...saved.companion.traits],
+            image: saved.companion.image,
+            imagePosition: saved.companion.imagePosition,
+            imageFilter: saved.companion.imageFilter,
+            zodiac: saved.companion.zodiac,
+            starForm: saved.companion.starForm,
+            formName: saved.companion.formName,
+            formDescription: saved.companion.formDescription,
+            formBackgroundImage: saved.companion.formBackgroundImage,
+          });
         }
       } catch (reason) {
         if (active) {
           setError(
             reason instanceof Error
               ? reason.message
-              : "Could not load companion identity.",
+              : "Your companion could not enter the memory studio.",
           );
         }
       } finally {
-        if (active) setLoadingIdentity(false);
+        if (active) setLoading(false);
       }
     }
-    void load();
+    void loadCompanion();
     return () => {
       active = false;
     };
-  }, [queryPetId]);
+  }, [queryCompanionId]);
 
-  function pick(next?: File) {
-    if (!next) return;
-    if (
-      !next.type.match(/^image\/(jpeg|png|webp)$/) ||
-      next.size > 10 * 1024 * 1024
-    ) {
-      setError("Choose a JPG, PNG or WebP under 10 MB.");
-      return;
-    }
-    setFile(next);
-    setPreview(URL.createObjectURL(next));
+  useEffect(() => {
+    return () => {
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    };
+  }, [photoPreview]);
+
+  function choosePhoto(next: File) {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhoto(next);
+    setPhotoPreview(URL.createObjectURL(next));
     setError("");
   }
 
-  async function generate() {
-    if (!pet || !scene || !file) return;
-    setBusy(true);
+  async function ensureIdentity(current: MemoryCompanion) {
+    if (current.referenceImage) return current.referenceImage;
+
+    const { createCompanionReferenceImage } = await import(
+      "@/lib/pet-identity/client"
+    );
+    const reference = await createCompanionReferenceImage(current);
+    const form = new FormData();
+    form.set(
+      "pet",
+      JSON.stringify({
+        id: current.id,
+        pet_name: current.name,
+        name: current.name,
+        species: current.species,
+        appearance_config: {
+          species: current.species,
+          visual_identity:
+            "Aria, the exact recurring golden baby dragon shown in the reference image",
+          body_color: "golden",
+          wings: "purple galaxy wings",
+          eyes: "large expressive eyes",
+          accessory: "crystal necklace",
+          proportions: "cute baby proportions",
+        },
+        personality_traits: current.traits,
+        zodiac: current.zodiac,
+        star_form: current.starForm,
+        form_name: current.formName,
+        form_description: current.formDescription,
+        form_background_image: current.formBackgroundImage,
+        reference_image: current.image,
+      }),
+    );
+    form.set("reference", reference, `${current.id}-reference.png`);
+    const response = await fetch("/api/pets", { method: "POST", body: form });
+    const value = await response.json();
+    if (!response.ok || typeof value.reference_image !== "string") {
+      throw new Error(value.error || "Could not lock your companion identity.");
+    }
+    return value.reference_image as string;
+  }
+
+  async function createMemory() {
+    if (!companion || !photo || !scene || creating) return;
+    setCreating(true);
     setError("");
     try {
-      const referenceUrl =
-        pet.reference_image ||
-        `/api/pets/${encodeURIComponent(pet.id)}/reference`;
+      const { buildIdentityReferenceSheet } = await import(
+        "@/lib/pet-identity/client"
+      );
+      const referenceImage = await ensureIdentity(companion);
       const generationSource = await buildIdentityReferenceSheet(
-        file,
-        referenceUrl,
+        photo,
+        referenceImage,
       );
       const form = new FormData();
-      form.set("photo", file);
+      form.set("photo", photo);
       form.set(
         "generationSource",
         generationSource,
-        `${pet.id}-identity-reference.jpg`,
+        `${companion.id}-memory-source.jpg`,
       );
       form.set("scene", scene);
-      form.set("petId", pet.id);
+      form.set("petId", companion.id);
       const response = await fetch("/api/memories", {
         method: "POST",
         body: form,
       });
       const memory = await response.json();
-      if (!response.ok) {
-        throw new Error(memory.error || "Could not create memory.");
+      if (!response.ok || typeof memory.id !== "string") {
+        throw new Error(memory.error || "Could not open the memory doorway.");
       }
-      router.push(`/memory/result/${memory.id}`);
+      sessionStorage.setItem("zodiapet-current-memory-id", memory.id);
+      router.push(`/memory/generating?id=${encodeURIComponent(memory.id)}`);
     } catch (reason) {
       setError(
-        reason instanceof Error ? reason.message : "Could not create memory.",
+        reason instanceof Error
+          ? reason.message
+          : "The memory doorway could not open. Please try again.",
       );
-      setBusy(false);
+      setCreating(false);
     }
   }
 
-  if (loadingIdentity) {
+  if (loading) {
     return (
-      <main className="reveal-world grid min-h-screen place-items-center text-center">
+      <main className="fantasy-world grid min-h-screen place-items-center text-center">
         <div>
-          <Sparkles className="mx-auto animate-spin text-violet-300" />
-          <p className="mt-4 text-white/55">Loading your companion&apos;s Pet DNA...</p>
+          <Sparkles className="mx-auto animate-pulse text-brand-gold" />
+          <p className="mt-4 text-white/50">Inviting your companion...</p>
         </div>
       </main>
     );
   }
 
-  if (!pet) {
+  if (!companion) {
     return (
-      <main className="reveal-world grid min-h-screen place-items-center px-5 text-center">
+      <main className="fantasy-world grid min-h-screen place-items-center px-5 text-center">
         <div>
-          <Sparkles className="mx-auto text-violet-300" />
-          <p className="mt-4">Create your companion first.</p>
-          {error && <p className="mt-2 text-sm text-rose-200">{error}</p>}
-          <a href="/create" className="mt-4 inline-block text-violet-200">
-            Adopt a pet →
-          </a>
+          <Sparkles className="mx-auto text-brand-gold" />
+          <h1 className="mt-5 font-display text-3xl font-bold">
+            Your companion is still waiting.
+          </h1>
+          <p className="mt-3 text-white/45">Meet and save your companion first.</p>
+          <MagicButton href="/discover" className="mt-7">
+            Begin the discovery <ArrowRight size={17} />
+          </MagicButton>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="reveal-world min-h-screen pb-20">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
+    <main className="fantasy-world min-h-screen pb-24">
+      <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
         <Logo />
-        <span className="text-xs uppercase tracking-widest text-violet-300">
-          AI Memory Studio
+        <span className="text-xs font-bold uppercase tracking-[.2em] text-brand-gold/70">
+          Memory Journey
         </span>
       </nav>
-      <div className="mx-auto max-w-5xl px-5 pt-5">
-        <a
-          href={`/pet/${pet.id}`}
-          className="flex items-center gap-2 text-sm text-white/45"
-        >
-          <ArrowLeft size={15} /> Back to {pet.pet_name}
-        </a>
-        <header className="mx-auto mt-9 max-w-2xl text-center">
-          <div className="magic-pill">
-            <Sparkles size={13} /> A moment made for two
-          </div>
-          <h1 className="mt-5 font-display text-4xl font-bold sm:text-5xl">
+
+      <div className="relative z-10 mx-auto max-w-5xl px-5 pt-8 sm:px-8">
+        <header className="mx-auto max-w-2xl text-center">
+          <div className="magic-pill"><Sparkles size={13} /> A moment made for two</div>
+          <h1 className="mt-5 font-display text-4xl font-bold sm:text-6xl">
             Create Your First Memory ✨
           </h1>
-          <p className="mt-4 text-lg text-white/50">
-            Bring your cosmic companion into your world.
+          <p className="mt-4 text-lg text-white/52">
+            Bring your companion into your real world.
           </p>
-          <p className="mt-3 inline-flex items-center gap-2 text-xs text-emerald-200/70">
-            <ShieldCheck size={14} /> {pet.pet_name}&apos;s identity is locked
+          <p className="mt-4 inline-flex items-center gap-2 text-xs text-emerald-200/70">
+            <ShieldCheck size={14} /> {companion.name}&apos;s identity will stay the same
           </p>
         </header>
 
         <section className="mt-14">
-          <Step n="1" title="Choose a scene" />
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {Object.entries(SCENES).map(([id, item], index) => (
-              <motion.button
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.06 }}
-                key={id}
-                onClick={() => setScene(id as SceneType)}
-                className={`relative min-h-48 rounded-[1.5rem] border p-4 text-left transition ${
-                  scene === id
-                    ? "border-violet-300/60 bg-violet-400/15 shadow-[0_0_35px_rgba(139,92,246,.2)]"
-                    : "border-white/10 bg-white/[.04] hover:bg-white/[.08]"
-                }`}
-              >
-                <span className="text-4xl">{item.emoji}</span>
-                <strong className="mt-7 block font-display">{item.name}</strong>
-                <small className="mt-2 block leading-5 text-white/40">
-                  {item.description}
-                </small>
-                {scene === id && (
-                  <Check
-                    className="absolute right-3 top-3 text-violet-200"
-                    size={17}
-                  />
-                )}
-              </motion.button>
-            ))}
-          </div>
-        </section>
-
-        <section className="mt-14">
-          <Step n="2" title="Upload your photo" />
-          <div className="mt-5 grid gap-5 rounded-[2rem] border border-white/10 bg-white/[.035] p-5 sm:grid-cols-[1fr_230px] sm:p-7">
-            <label className="grid min-h-64 cursor-pointer place-items-center overflow-hidden rounded-[1.5rem] border border-dashed border-violet-300/25 bg-violet-400/[.04] text-center">
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                onChange={(event) => pick(event.target.files?.[0])}
+          <Step number="1" title="Share a photo from your world" />
+          <div className="mt-5 grid gap-5 rounded-[2.4rem] border border-white/10 bg-white/[.035] p-5 backdrop-blur-xl sm:p-7 lg:grid-cols-[1fr_280px]">
+            <PhotoUploader
+              file={photo}
+              previewUrl={photoPreview}
+              onChange={choosePhoto}
+              onError={setError}
+            />
+            <aside className="flex flex-col justify-center rounded-[1.8rem] border border-brand-gold/10 bg-brand-gold/[.035] p-5">
+              <AriaFormDisplay
+                ariaImage={companion.image}
+                ariaName={companion.name}
+                element={companion.starForm}
+                className="mx-auto aspect-square w-full max-w-44 rounded-[1.6rem] border border-brand-gold/15"
               />
-              {preview ? (
-                <div className="relative h-full min-h-64 w-full">
-                  <Image
-                    src={preview}
-                    alt="Photo preview"
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
-                </div>
-              ) : (
-                <div>
-                  <ImagePlus className="mx-auto text-violet-300" />
-                  <strong className="mt-3 block">Choose a portrait</strong>
-                  <small className="mt-2 block text-white/35">
-                    JPG, PNG or WebP · Max 10 MB
-                  </small>
-                </div>
-              )}
-            </label>
-            <aside className="flex flex-col justify-center">
-              <PetOrb animal={pet.animal} className="mx-auto w-32" />
-              <p className="mt-4 text-center font-bold">You + {pet.pet_name}</p>
-              <div className="mt-5 rounded-xl bg-white/[.04] p-4 text-xs leading-6 text-white/45">
-                <strong className="text-white/70">For best results:</strong>
+              <p className="mt-4 text-center font-display text-lg font-bold">
+                You + {companion.name}
+              </p>
+              <div className="mt-5 rounded-2xl bg-white/[.04] p-4 text-xs leading-6 text-white/42">
+                <strong className="text-white/70">For the best magic:</strong>
                 <br />✓ Face clearly visible
                 <br />✓ Good lighting
                 <br />✓ One person
@@ -293,30 +305,33 @@ export default function MemoryCreatePage() {
           </div>
         </section>
 
+        <section className="mt-14">
+          <Step number="2" title="Choose your fantasy world" />
+          <div className="mt-5">
+            <SceneSelector selected={scene} onSelect={setScene} />
+          </div>
+        </section>
+
         {error && (
-          <p className="mt-6 rounded-xl border border-rose-400/20 bg-rose-400/10 p-4 text-center text-sm text-rose-200">
+          <p className="mt-7 rounded-2xl border border-rose-300/20 bg-rose-300/[.08] p-4 text-center text-sm text-rose-100">
             {error}
           </p>
         )}
+
         <div className="mt-10 text-center">
-          <button
-            disabled={!scene || !file || busy}
-            onClick={generate}
-            className="magic-button min-w-64 disabled:opacity-40"
+          <MagicButton
+            onClick={createMemory}
+            disabled={!photo || !scene || creating}
+            className="min-w-64 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {busy ? (
-              <>
-                <Sparkles className="animate-spin" size={17} /> Preparing your
-                identity-locked memory...
-              </>
+            {creating ? (
+              <><Sparkles className="animate-spin" size={17} /> Opening the doorway...</>
             ) : (
-              <>
-                Generate AI Memory <ArrowRight size={17} />
-              </>
+              <>Generate Memory Preview <ArrowRight size={17} /></>
             )}
-          </button>
+          </MagicButton>
           <p className="mt-3 text-xs text-white/30">
-            Generation may take one or two minutes.
+            Your photo is used only to create this memory.
           </p>
         </div>
       </div>
@@ -324,13 +339,14 @@ export default function MemoryCreatePage() {
   );
 }
 
-function Step({ n, title }: { n: string; title: string }) {
+function Step({ number, title }: { number: string; title: string }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="grid size-8 place-items-center rounded-full bg-violet-400/15 text-xs font-bold text-violet-200">
-        {n}
+      <span className="grid size-9 place-items-center rounded-full border border-brand-gold/20 bg-brand-gold/[.08] text-xs font-bold text-brand-gold">
+        {number}
       </span>
-      <h2 className="font-display text-xl font-bold">{title}</h2>
+      <h2 className="font-display text-xl font-bold sm:text-2xl">{title}</h2>
+      <Check className="ml-auto text-white/15" size={18} />
     </div>
   );
 }

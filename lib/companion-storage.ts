@@ -1,4 +1,7 @@
-import { GeneratedCompanion } from "@/lib/pet/generator";
+import {
+  GeneratedCompanion,
+  normalizeMvpCompanion,
+} from "@/lib/pet/generator";
 
 export type SavedCompanion = {
   user: { id: string };
@@ -9,9 +12,24 @@ export type SavedCompanion = {
   };
 };
 
+export type GuestCompanionSnapshot = {
+  companion_id: string;
+  zodiac: string;
+  cosmic_form: string;
+  created_at: string;
+};
+
+export type CompanionEmailBinding = {
+  companion_id: string;
+  email: string;
+  requested_at: string;
+};
+
 const USER_KEY = "zodiapet-mvp-user-id";
 const SAVED_KEY = "zodiapet-mvp-companion";
 const PENDING_KEY = "zodiapet-mvp-pending-companion";
+const GUEST_SNAPSHOT_KEY = "zodiapet-mvp-guest-companion";
+const EMAIL_BINDING_KEY = "zodiapet-mvp-companion-email-binding";
 
 function storageAvailable() {
   return typeof window !== "undefined";
@@ -35,7 +53,63 @@ export function setPendingCompanion(companion: GeneratedCompanion) {
 export function getPendingCompanion() {
   if (!storageAvailable()) return null;
   const value = sessionStorage.getItem(PENDING_KEY);
-  return value ? (JSON.parse(value) as GeneratedCompanion) : null;
+  if (!value) return null;
+  const parsed = JSON.parse(value) as GeneratedCompanion;
+  const normalized = normalizeMvpCompanion(parsed);
+  if (normalized !== parsed) {
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify(normalized));
+  }
+  return normalized;
+}
+
+export function saveGuestCompanionSnapshot(
+  companion: GeneratedCompanion,
+): GuestCompanionSnapshot {
+  const snapshot: GuestCompanionSnapshot = {
+    companion_id: companion.id,
+    zodiac: companion.zodiac,
+    cosmic_form: companion.formName,
+    created_at: companion.created_at,
+  };
+  if (storageAvailable()) {
+    localStorage.setItem(GUEST_SNAPSHOT_KEY, JSON.stringify(snapshot));
+  }
+  return snapshot;
+}
+
+export function getGuestCompanionSnapshot() {
+  if (!storageAvailable()) return null;
+  const value = localStorage.getItem(GUEST_SNAPSHOT_KEY);
+  if (!value) return null;
+  try {
+    return JSON.parse(value) as GuestCompanionSnapshot;
+  } catch {
+    localStorage.removeItem(GUEST_SNAPSHOT_KEY);
+    return null;
+  }
+}
+
+export function markCompanionEmailBinding(companionId: string, email: string) {
+  if (!storageAvailable()) return;
+  const binding: CompanionEmailBinding = {
+    companion_id: companionId,
+    email: email.trim().toLowerCase(),
+    requested_at: new Date().toISOString(),
+  };
+  localStorage.setItem(EMAIL_BINDING_KEY, JSON.stringify(binding));
+}
+
+export function hasCompanionEmailBinding(companionId: string) {
+  if (!storageAvailable()) return false;
+  const value = localStorage.getItem(EMAIL_BINDING_KEY);
+  if (!value) return false;
+  try {
+    const binding = JSON.parse(value) as CompanionEmailBinding;
+    return binding.companion_id === companionId;
+  } catch {
+    localStorage.removeItem(EMAIL_BINDING_KEY);
+    return false;
+  }
 }
 
 export function saveCompanion(companion: GeneratedCompanion): SavedCompanion {
@@ -62,5 +136,21 @@ export function saveCompanion(companion: GeneratedCompanion): SavedCompanion {
 export function getSavedCompanion() {
   if (!storageAvailable()) return null;
   const value = localStorage.getItem(SAVED_KEY);
-  return value ? (JSON.parse(value) as SavedCompanion) : null;
+  if (!value) return null;
+  const parsed = JSON.parse(value) as SavedCompanion;
+  const normalized = normalizeMvpCompanion(parsed.companion);
+  if (normalized === parsed.companion) return parsed;
+
+  const migrated: SavedCompanion = {
+    ...parsed,
+    companion: {
+      ...parsed.companion,
+      ...normalized,
+      user_id: parsed.user.id,
+      reference_image: normalized.image,
+      reference_image_position: normalized.imagePosition,
+    },
+  };
+  localStorage.setItem(SAVED_KEY, JSON.stringify(migrated));
+  return migrated;
 }

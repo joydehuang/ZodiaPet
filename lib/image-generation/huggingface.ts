@@ -138,7 +138,8 @@ export class HuggingFaceImageProvider implements ImageGenerationProvider {
   }
 
   async generate({
-    sourceImage,
+    source_image,
+    user_image,
     prompt,
   }: ImageGenerationInput): Promise<ImageGenerationResult> {
     if (!this.client) {
@@ -152,7 +153,7 @@ export class HuggingFaceImageProvider implements ImageGenerationProvider {
       const image = await this.client.imageToImage({
         model: this.model,
         provider: this.inferenceProvider,
-        inputs: sourceImage,
+        inputs: source_image || user_image,
         parameters: {
           prompt,
           negative_prompt:
@@ -174,7 +175,11 @@ export class HuggingFaceImageProvider implements ImageGenerationProvider {
         });
       }
 
-      return { image, provider: this.id, model: this.model };
+      return {
+        generated_memory_image: image,
+        provider: this.id,
+        model: this.model,
+      };
     } catch (error) {
       if (error instanceof ImageGenerationError) throw error;
       throw classifyHuggingFaceError(error);

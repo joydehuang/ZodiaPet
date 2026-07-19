@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
-import {
-  generateImage,
-  normalizeImageGenerationError,
-} from "@/lib/image-generation";
+import { normalizeImageGenerationError } from "@/lib/image-generation";
+import { memoryGeneratorService } from "@/lib/image/memory-generator";
 import { getMemory, updateMemory } from "@/lib/memories/repository";
 import { loadAsset, saveAsset } from "@/lib/memories/storage";
 import {
@@ -11,6 +9,12 @@ import {
 } from "@/lib/pet-identity";
 
 export const maxDuration = 300;
+
+function imageExtension(image: Blob) {
+  if (image.type === "image/jpeg") return "jpg";
+  if (image.type === "image/webp") return "webp";
+  return "png";
+}
 
 export async function POST(request: Request) {
   let memoryId = "";
@@ -65,6 +69,7 @@ export async function POST(request: Request) {
     }
 
     const identity = await petIdentityService.loadPetIdentity(memory.pet_id);
+    const ariaForm = petIdentityService.getAriaFormContext(identity);
     const prompt = petIdentityService.buildGenerationPrompt(identity, memory.scene);
     await updateMemory(memoryId, {
       status: "generating",
@@ -72,7 +77,7 @@ export async function POST(request: Request) {
       prompt,
     });
 
-    const [userPhoto, petReference, sourceImage] = await Promise.all([
+    const [userPhoto, petReference, sourceImage, formBackground] = await Promise.all([
       loadAsset(memory.user_photo_url, new URL(request.url).origin),
       petIdentityService.loadReferenceImage(
         identity,
@@ -82,30 +87,25 @@ export async function POST(request: Request) {
         memory.generation_source_url || memory.user_photo_url,
         new URL(request.url).origin,
       ),
+      ariaForm
+        ? loadAsset(
+            ariaForm.form.backgroundImage,
+            new URL(request.url).origin,
+          )
+        : Promise.resolve(undefined),
     ]);
-    petIdentityService.assertPetConsistency({
-      identity,
-      prompt,
-      referenceImage: petReference,
-    });
-    const result = await generateImage({
-      sourceImage,
-      prompt,
-      referenceImages: [
-        { role: "person", image: userPhoto },
-        { role: "pet", image: petReference },
-      ],
-    });
-    petIdentityService.assertPetConsistency({
-      identity,
-      prompt,
-      referenceImage: petReference,
-      resultImage: result.image,
+    const result = await memoryGeneratorService.generate({
+      userImage: userPhoto,
+      companionReferenceImage: petReference,
+      companionFormBackground: formBackground,
+      companionDNA: identity,
+      scene: memory.scene,
+      generationSource: sourceImage,
     });
     const resultUrl = await saveAsset(
       "memory-results",
-      result.image,
-      `${memoryId}.png`,
+      result.previewImage,
+      `${memoryId}.${imageExtension(result.previewImage)}`,
     );
     const completed = await updateMemory(memoryId, {
       status: "completed",

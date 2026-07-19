@@ -1,8 +1,15 @@
-import { ArrowRight, Camera, Heart, Sparkles, Star } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowRight,
+  CakeSlice,
+  Camera,
+  Sparkles,
+  Star,
+  WandSparkles,
+} from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Hero } from "@/components/Hero";
-import { FeatureCard } from "@/components/FeatureCard";
-import { PetCard } from "@/components/PetCard";
+import { MysteryCompanionCard, PetCard } from "@/components/PetCard";
 import { MagicButton } from "@/components/MagicButton";
 import { Logo } from "@/components/logo";
 import { COMPANIONS } from "@/data/companions";
@@ -13,48 +20,25 @@ export default function Home() {
       <Navbar />
       <Hero />
 
-      <section className="relative mx-auto max-w-7xl px-5 py-24 sm:px-8">
-        <Title
-          eyebrow="A little cosmic magic"
-          title="Your companion is three steps away"
-          copy="A small birthday ritual reveals the friend already waiting in your stars."
-        />
-        <div className="mt-14 grid gap-5 md:grid-cols-3">
-          <FeatureCard
-            index={0}
-            icon={<Sparkles size={20} />}
-            title="Share Your Birthday"
-            description="Place your birth date inside the star circle so we can read your cosmic signature."
-          />
-          <FeatureCard
-            index={1}
-            icon={<Star size={20} />}
-            title="Watch the Bond Form"
-            description="A magical birth ritual combines your zodiac energy and birthday number."
-          />
-          <FeatureCard
-            index={2}
-            icon={<Heart size={20} />}
-            title="Meet Your Companion"
-            description="Receive one collectible companion whose identity remains yours."
-          />
+      <section className="relative mx-auto max-w-5xl px-5 py-16 sm:px-8 sm:py-20">
+        <div className="text-center">
+          <p className="text-xs font-bold uppercase tracking-[.24em] text-brand-gold">
+            How it works
+          </p>
+          <h2 className="mt-4 font-display text-3xl font-bold sm:text-4xl">
+            From your birthday to a bond of your own
+          </h2>
+        </div>
+        <div className="mt-9 flex flex-col items-center justify-center gap-3 rounded-[2rem] border border-white/[.09] bg-white/[.035] px-5 py-6 backdrop-blur-xl sm:flex-row sm:gap-5 sm:px-8">
+          <JourneyStep icon={<CakeSlice size={18} />} label="Birthday" />
+          <JourneyArrow />
+          <JourneyStep icon={<Sparkles size={18} />} label="Companion Birth" />
+          <JourneyArrow />
+          <JourneyStep icon={<WandSparkles size={18} />} label="Magical Memories" />
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-5 py-24 sm:px-8">
-        <Title
-          eyebrow="The first constellation"
-          title="Six companions are waiting"
-          copy="Each carries a different kind of courage, kindness and magic."
-        />
-        <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {COMPANIONS.map((companion, index) => (
-            <PetCard key={companion.key} companion={companion} index={index} />
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-5 py-24 sm:px-8">
+      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
         <div className="memory-panel relative grid items-center gap-12 overflow-hidden px-7 py-12 sm:px-12 lg:grid-cols-[1fr_.8fr] lg:px-16">
           <div>
             <div className="magic-pill"><Camera size={14} /> AI Memory</div>
@@ -80,6 +64,25 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
+        <Title
+          eyebrow="The first constellation"
+          title="Six magical souls are waiting to find their human"
+          copy="A glimpse of the companion universe waiting beyond the stars."
+        />
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {COMPANIONS.filter((companion) => companion.key !== "ember").map((companion, index) => (
+            <PetCard
+              key={companion.key}
+              companion={companion}
+              index={index}
+              compact
+            />
+          ))}
+          <MysteryCompanionCard index={5} compact />
+        </div>
+      </section>
+
       <section className="px-5 py-24 text-center">
         <Star className="mx-auto text-brand-gold" />
         <h2 className="mt-5 font-display text-4xl font-bold">Your companion is waiting.</h2>
@@ -97,6 +100,24 @@ export default function Home() {
         </div>
       </footer>
     </main>
+  );
+}
+
+function JourneyStep({ icon, label }: { icon: React.ReactNode; label: string }) {
+  return (
+    <div className="flex min-w-44 items-center justify-center gap-3 rounded-full border border-brand-gold/15 bg-brand-gold/[.055] px-5 py-3.5">
+      <span className="text-brand-gold">{icon}</span>
+      <span className="font-display text-sm font-bold sm:text-base">{label}</span>
+    </div>
+  );
+}
+
+function JourneyArrow() {
+  return (
+    <>
+      <ArrowDown className="text-brand-gold/40 sm:hidden" size={17} />
+      <ArrowRight className="hidden text-brand-gold/40 sm:block" size={17} />
+    </>
   );
 }
 

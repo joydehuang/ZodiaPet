@@ -94,3 +94,38 @@ on conflict (id) do update set public = excluded.public;
 
 alter table companions enable row level security;
 alter table users enable row level security;
+
+
+-- Storage access is intentionally split between trusted server writes and
+-- public preview reads. Never expose SUPABASE_SERVICE_ROLE_KEY to the browser.
+drop policy if exists "ZodiaPet server inserts private assets" on storage.objects;
+create policy "ZodiaPet server inserts private assets"
+on storage.objects
+for insert
+to service_role
+with check (
+  bucket_id in ('pet-references', 'memory-inputs', 'memory-originals')
+);
+
+drop policy if exists "ZodiaPet server reads private assets" on storage.objects;
+create policy "ZodiaPet server reads private assets"
+on storage.objects
+for select
+to service_role
+using (
+  bucket_id in ('pet-references', 'memory-inputs', 'memory-originals')
+);
+
+drop policy if exists "ZodiaPet server inserts memory previews" on storage.objects;
+create policy "ZodiaPet server inserts memory previews"
+on storage.objects
+for insert
+to service_role
+with check (bucket_id = 'memory-previews');
+
+drop policy if exists "ZodiaPet public reads memory previews" on storage.objects;
+create policy "ZodiaPet public reads memory previews"
+on storage.objects
+for select
+to public
+using (bucket_id = 'memory-previews');

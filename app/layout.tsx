@@ -5,6 +5,7 @@ import "./brand-theme.css";
 import "./payment-hidden.css";
 import "./pet-card-fix.css";
 import { RoutePreloader } from "@/components/RoutePreloader";
+import { LegalFooter } from "@/components/LegalFooter";
 
 export const metadata: Metadata = {
   metadataBase: process.env.NEXT_PUBLIC_SITE_URL
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="brand-theme font-sans antialiased">
         <RoutePreloader />
         {children}
+        <LegalFooter />
       </body>
     </html>
   );

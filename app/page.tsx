@@ -11,7 +11,6 @@ import { Navbar } from "@/components/Navbar";
 import { Hero } from "@/components/Hero";
 import { MysteryCompanionCard, PetCard } from "@/components/PetCard";
 import { MagicButton } from "@/components/MagicButton";
-import { Logo } from "@/components/logo";
 import {
   COMPANION_UNIVERSE,
   SECRET_COMPANION,
@@ -95,13 +94,6 @@ export default function Home() {
         </MagicButton>
       </section>
 
-      <footer className="border-t border-white/[.08] px-5 py-8">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-xs text-white/30 sm:flex-row">
-          <Logo />
-          <p>Made with stardust for magical bonds everywhere.</p>
-          <p>© 2026 ZodiaPet</p>
-        </div>
-      </footer>
     </main>
   );
 }

@@ -3,7 +3,9 @@ export function memoryPaymentsEnabled() {
 }
 
 export function freeUnlockModeEnabled() {
-  return process.env.FREE_UNLOCK_MODE === "true";
+  return (
+    process.env.FREE_UNLOCK_MODE === "true" || !memoryPaymentsEnabled()
+  );
 }
 
 export function canAccessMemoryOriginal(memory: {

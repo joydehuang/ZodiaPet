@@ -10,7 +10,7 @@ const VOLCENGINE_IMAGE_GENERATIONS_URL =
   "https://ark.cn-beijing.volces.com/api/v3/images/generations";
 
 export const DEFAULT_VOLCENGINE_IMAGE_MODEL =
-  "doubao-seedream-4-0-250828";
+  "doubao-seedream-4-5-251128";
 
 type VolcengineErrorBody = {
   code?: string;

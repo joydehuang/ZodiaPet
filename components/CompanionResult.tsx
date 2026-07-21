@@ -126,7 +126,7 @@ export function CompanionResult({
             className="inline-flex h-[3.65rem] items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[.05] px-6 font-bold transition hover:bg-white/10"
           >
             {saved ? <Check size={18} className="text-emerald-300" /> : <Bookmark size={18} />}
-            {saved ? "Companion Saved" : "Save My Companion ✨"}
+            {saved ? `${companion.name} Saved ✨` : `Save ${companion.name} Forever ✨`}
           </button>
         </div>
       </motion.section>
@@ -149,9 +149,6 @@ export function CompanionResult({
             <MagicButton href="/memory/create" beforeNavigate={onMemory}>
               Create Memory <ArrowRight size={17} />
             </MagicButton>
-            <span className="rounded-full border border-brand-gold/20 bg-brand-gold/[.08] px-4 py-2 text-sm font-bold text-brand-gold">
-              $4.99
-            </span>
           </div>
         </div>
 

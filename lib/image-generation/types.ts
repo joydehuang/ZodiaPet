@@ -1,3 +1,5 @@
+import { ImageFormat } from "@/lib/image/image-formats";
+
 export const IMAGE_GENERATION_PROVIDER_IDS = [
   "openai",
   "volcengine",
@@ -11,8 +13,8 @@ export type ImageGenerationProviderId =
 export interface ImageGenerationInput {
   user_image: Blob;
   companion_reference_image: Blob;
-  companion_form_background?: Blob;
   scene: string;
+  format: ImageFormat;
   prompt: string;
   source_image?: Blob;
 }

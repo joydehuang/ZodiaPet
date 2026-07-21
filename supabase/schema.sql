@@ -21,22 +21,76 @@ create table ai_memories (
   pet_id text not null,
   pet_name text not null,
   scene text not null,
+  format text not null default 'instagramPortrait' check (format in ('instagramPortrait','square','story','landscape')),
   user_photo_url text not null,
   generation_source_url text,
   prompt text not null,
   pet_snapshot jsonb not null default '{}'::jsonb,
   status text not null default 'created' check (status in ('created','generating','completed','failed')),
   payment_status text not null default 'unpaid' check (payment_status in ('unpaid','paid')),
+  free_unlocked_at timestamptz,
+  unlock_method text check (unlock_method in ('early_reward')),
+  purchase_option text check (purchase_option in ('socialShare','foreverDownload')),
+  referral_context jsonb,
+  share_count integer not null default 0,
+  last_shared_at timestamptz,
   result_image_url text,
+  preview_image_url text,
+  hd_image_url text,
   error_message text,
   created_at timestamptz default now()
 );
 create index ai_memories_pet_id_idx on ai_memories(pet_id);
 create index ai_memories_status_idx on ai_memories(status);
 
+create table memory_feedback (
+  id uuid primary key default gen_random_uuid(),
+  memory_id uuid not null references ai_memories(id) on delete cascade,
+  choice text not null check (choice in ('more_adventures','new_companions','pet_accessories','ai_videos')),
+  created_at timestamptz not null default now()
+);
+create index memory_feedback_memory_id_idx on memory_feedback(memory_id);
+
+create table memory_generation_slots (
+  id bigserial primary key,
+  memory_id uuid not null unique references ai_memories(id) on delete cascade,
+  claimed_at timestamptz not null default now()
+);
+
+create or replace function claim_memory_generation_slot(
+  p_memory_id uuid,
+  p_limit integer
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  existing_slot bigint;
+  claimed_count integer;
+  new_slot bigint;
+begin
+  perform pg_advisory_xact_lock(hashtext('zodiapet-memory-generation-quota'));
+  select id into existing_slot from memory_generation_slots where memory_id = p_memory_id;
+  if existing_slot is not null then return existing_slot; end if;
+  select count(*) into claimed_count from memory_generation_slots;
+  if claimed_count >= p_limit then return null; end if;
+  insert into memory_generation_slots (memory_id) values (p_memory_id) returning id into new_slot;
+  return new_slot;
+end;
+$$;
+
 insert into storage.buckets (id, name, public)
 values ('pet-references', 'pet-references', false)
 on conflict (id) do nothing;
+
+insert into storage.buckets (id, name, public)
+values
+  ('memory-inputs', 'memory-inputs', false),
+  ('memory-originals', 'memory-originals', false),
+  ('memory-previews', 'memory-previews', true)
+on conflict (id) do update set public = excluded.public;
 
 alter table companions enable row level security;
 alter table users enable row level security;

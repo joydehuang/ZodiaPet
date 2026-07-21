@@ -1,4 +1,9 @@
 import { GeneratedPet } from "@/lib/pet-generation";
+import {
+  DEFAULT_IMAGE_FORMAT,
+  getImageFormat,
+  ImageFormat,
+} from "@/lib/image/image-formats";
 import { SCENES, SceneType } from "@/lib/memory";
 import { loadAsset, saveAsset } from "@/lib/memories/storage";
 import {
@@ -147,7 +152,11 @@ export class PetIdentityService {
       : createPetIdentity(identity);
   }
 
-  buildGenerationPrompt(identity: PetDNA, scene: SceneType) {
+  buildGenerationPrompt(
+    identity: PetDNA,
+    scene: SceneType,
+    format: ImageFormat = DEFAULT_IMAGE_FORMAT,
+  ) {
     this.assertDNA(identity);
     const sceneConfig = SCENES[scene];
     if (!sceneConfig) throw new PetIdentityError("Unknown memory scene.", 400);
@@ -155,27 +164,34 @@ export class PetIdentityService {
       .map(([key, value]) => `${key}: ${value}`)
       .join("; ");
     const ariaForm = this.getAriaFormContext(identity);
+    const outputFormat = getImageFormat(format);
 
     return [
-      "Create one premium cinematic fantasy portrait, not a reference sheet or split screen.",
+      "IMPORTANT — SINGLE MEMORY PHOTO: Generate exactly ONE complete image showing ONE continuous moment in ONE location.",
+      "Never create a split image, diptych, triptych, collage, multiple panels, storyboard, comic layout, poster composition, before-and-after layout, reference sheet, separate sky section, separate character section, or separate landscape section.",
+      "The entire frame must read as one real magical memory captured by one camera at one moment. Blend the characters, environment, sky, lighting, and effects naturally inside the same continuous photograph.",
       "The first input image is the authoritative reference for the person. The second input image is the authoritative reference for their companion.",
-      ariaForm
-        ? `The third input image is the atmosphere reference for Aria's ${ariaForm.form.formName}. Use its elemental colors, light and cosmic mood as environmental inspiration only; it is not a character reference.`
-        : "",
       "Preserve the person's recognizable facial identity from the first reference.",
       `${identityMarker(identity.pet_id)}. The pet in the second reference is the same recurring character and must not be replaced or redesigned.`,
       `Pet name: ${identity.name}. Species: ${identity.species}.`,
       `Permanent Pet DNA: ${appearance}.`,
       `Personality: ${identity.personality.join(", ")}.`,
       ariaForm
-        ? `Cosmic affinity: ${ariaForm.zodiac}, ${ariaForm.element} element. Star Form: ${ariaForm.form.formName}. ${ariaForm.form.description}`
+        ? `Companion identity: ${ariaForm.zodiac} zodiac, ${ariaForm.form.formName}. Use ${ariaForm.element.toLowerCase()} energy only as a subtle aura and lighting accent immediately around Aria.`
         : "",
       ariaForm
-        ? "ARIA IDENTITY LOCK: Aria remains the same golden baby dragon with purple galaxy wings, large expressive eyes, crystal necklace and cute baby proportions. The Star Form changes only the surrounding elemental atmosphere and light accents; never redesign or recolor Aria."
+        ? "ARIA IDENTITY LOCK: Include exactly one Aria. Aria remains the same cute baby celestial dragon with golden scales, purple galaxy wings, large emerald eyes, a friendly smile, a small magical crystal necklace, and cute baby proportions. The Star Form changes only Aria's subtle aura and local light accents. Never replace, redesign, recolor, duplicate, age, or mutate Aria."
         : "",
       "IDENTITY PRESERVATION IS NON-NEGOTIABLE: keep the exact pet species, body silhouette, proportions, face shape, eye color, coat or scale colors, markings, feature and accessory shown in the reference. Do not redesign, recolor, replace, age, mutate, or add/remove wings, horns, ears, tail, markings, clothing, or accessories.",
-      `Scene: ${sceneConfig.description}`,
-      "Show one person and this one pet naturally together in a single integrated scene. Cinematic fantasy, warm emotional bond, magical atmosphere, polished lighting, professional illustration, high quality. No duplicate characters, no text, no watermark.",
+      `SELECTED MEMORY SCENE: ${sceneConfig.name}.`,
+      `REQUIRED ENVIRONMENT: ${sceneConfig.generationPrompt}`,
+      "MEMORY SCENE LOCK: Use one coherent location only. Preserve the selected scene's specific environment, landmarks, lighting, and mood, but keep all of them inside the same camera view. Do not add a second location or replace the scene with a generic galaxy, cosmic void, nebula, zodiac backdrop, studio portrait background, or abstract elemental background.",
+      `OUTPUT FORMAT: social media portrait composition, ${outputFormat.ratio} vertical portrait framing, designed for a ${outputFormat.width}x${outputFormat.height} Instagram feed image.`,
+      "COMPOSITION PRIORITY: approximately 60% human-and-Aria interaction, 25% fantasy environment, and 15% subtle magical atmosphere. The person and Aria are the large, clear main subjects—not small figures inside a landscape. Center them together with comfortable margins and a visible emotional connection.",
+      "CHARACTER COUNT LOCK: Include exactly ONE human person and exactly ONE Aria companion. No additional people, pets, dragons, reflections that look like extra characters, or duplicate subjects.",
+      "FRAMING LOCK: Show the person's complete face and all of Aria clearly, including Aria's wings, feet, and tail when visible. Do not crop the person's face or any part of Aria.",
+      "STYLE: premium fantasy photography, cinematic lighting, emotional connection, warm family-fantasy film feeling, dreamy but believable atmosphere, and high quality. It must feel like a precious real memory with a companion—not a fantasy artwork poster, game map, promotional key art, or illustrated storyboard.",
+      "Final negative constraint: one image, one frame, one scene, one location, one human, one Aria. No text, no watermark, no borders, no panels, no collage, no triptych, and no poster layout.",
     ].filter(Boolean).join(" ");
   }
 

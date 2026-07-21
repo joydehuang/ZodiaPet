@@ -14,9 +14,18 @@ export type SavedCompanion = {
 
 export type GuestCompanionSnapshot = {
   companion_id: string;
+  companion_name: string;
   zodiac: string;
   cosmic_form: string;
+  element: string;
+  image_reference: string;
   created_at: string;
+};
+
+export type CompanionEmailInterest = {
+  companion_id: string;
+  email: string;
+  captured_at: string;
 };
 
 export type CompanionEmailBinding = {
@@ -30,6 +39,7 @@ const SAVED_KEY = "zodiapet-mvp-companion";
 const PENDING_KEY = "zodiapet-mvp-pending-companion";
 const GUEST_SNAPSHOT_KEY = "zodiapet-mvp-guest-companion";
 const EMAIL_BINDING_KEY = "zodiapet-mvp-companion-email-binding";
+const EMAIL_INTEREST_KEY = "zodiapet-mvp-companion-email-interest";
 
 function storageAvailable() {
   return typeof window !== "undefined";
@@ -67,14 +77,30 @@ export function saveGuestCompanionSnapshot(
 ): GuestCompanionSnapshot {
   const snapshot: GuestCompanionSnapshot = {
     companion_id: companion.id,
+    companion_name: companion.name,
     zodiac: companion.zodiac,
     cosmic_form: companion.formName,
+    element: companion.starForm,
+    image_reference: companion.image,
     created_at: companion.created_at,
   };
   if (storageAvailable()) {
     localStorage.setItem(GUEST_SNAPSHOT_KEY, JSON.stringify(snapshot));
   }
   return snapshot;
+}
+
+export function saveCompanionEmailInterest(
+  companionId: string,
+  email: string,
+) {
+  if (!storageAvailable()) return;
+  const interest: CompanionEmailInterest = {
+    companion_id: companionId,
+    email: email.trim().toLowerCase(),
+    captured_at: new Date().toISOString(),
+  };
+  localStorage.setItem(EMAIL_INTEREST_KEY, JSON.stringify(interest));
 }
 
 export function getGuestCompanionSnapshot() {

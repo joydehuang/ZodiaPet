@@ -10,7 +10,7 @@ import { SceneSelector } from "@/components/memory/SceneSelector";
 import { AriaFormDisplay } from "@/components/pet/AriaFormDisplay";
 import { AriaElement } from "@/data/aria-forms";
 import { getSavedCompanion } from "@/lib/companion-storage";
-import { SceneType } from "@/lib/memory";
+import { SCENES, SceneType } from "@/lib/memory";
 import { getZodiacElement } from "@/lib/pet/zodiac-element";
 
 type MemoryCompanion = {
@@ -27,6 +27,13 @@ type MemoryCompanion = {
   formName: string;
   formDescription: string;
   formBackgroundImage: string;
+};
+
+type MemoryQuota = {
+  enabled: boolean;
+  limit: number;
+  claimed: number;
+  remaining: number;
 };
 
 function normalizePersistedCompanion(value: Record<string, unknown>): MemoryCompanion | null {
@@ -73,6 +80,22 @@ export default function MemoryCreatePage() {
   const [scene, setScene] = useState<SceneType | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const [quota, setQuota] = useState<MemoryQuota | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/memories/quota", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((value) => {
+        if (active && value) setQuota(value as MemoryQuota);
+      })
+      .catch(() => {
+        // The server still enforces quota if this optional indicator fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -188,21 +211,9 @@ export default function MemoryCreatePage() {
     setCreating(true);
     setError("");
     try {
-      const { buildIdentityReferenceSheet } = await import(
-        "@/lib/pet-identity/client"
-      );
-      const referenceImage = await ensureIdentity(companion);
-      const generationSource = await buildIdentityReferenceSheet(
-        photo,
-        referenceImage,
-      );
+      await ensureIdentity(companion);
       const form = new FormData();
       form.set("photo", photo);
-      form.set(
-        "generationSource",
-        generationSource,
-        `${companion.id}-memory-source.jpg`,
-      );
       form.set("scene", scene);
       form.set("petId", companion.id);
       const response = await fetch("/api/memories", {
@@ -266,22 +277,55 @@ export default function MemoryCreatePage() {
         <header className="mx-auto max-w-2xl text-center">
           <div className="magic-pill"><Sparkles size={13} /> A moment made for two</div>
           <h1 className="mt-5 font-display text-4xl font-bold sm:text-6xl">
-            Create Your First Memory ✨
+            Choose Your Magical Moment ✨
           </h1>
           <p className="mt-4 text-lg text-white/52">
-            Bring your companion into your real world.
+            {companion.name} is ready. Choose the moment where your story begins.
           </p>
           <p className="mt-4 inline-flex items-center gap-2 text-xs text-emerald-200/70">
-            <ShieldCheck size={14} /> {companion.name}&apos;s identity will stay the same
+            <ShieldCheck size={14} /> {companion.name} remains unmistakably yours in every memory
           </p>
         </header>
 
         <section className="mt-14">
-          <Step number="1" title="Share a photo from your world" />
+          <Step number="1" title="Choose Your Magical Moment" />
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-white/45">
+            Your stars awakened {companion.name}&apos;s {companion.formName}. Now choose the moment you want to share together.
+          </p>
+          <div className="mt-6">
+            <SceneSelector selected={scene} onSelect={setScene} />
+          </div>
+
+          {scene ? (
+            <div className="mt-6 grid items-center gap-4 rounded-[2rem] border border-brand-gold/20 bg-brand-gold/[.055] p-5 shadow-[0_0_45px_rgba(255,215,106,.06)] sm:grid-cols-[1fr_auto_1fr] sm:p-6">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[.18em] text-white/35">
+                  Companion Identity
+                </p>
+                <p className="mt-2 font-display text-xl font-bold">
+                  {companion.name} · {companion.formName}
+                </p>
+              </div>
+              <ArrowRight className="hidden text-brand-gold sm:block" size={22} />
+              <div className="sm:text-right">
+                <p className="text-[10px] font-bold uppercase tracking-[.18em] text-brand-gold/65">
+                  Memory Scene
+                </p>
+                <p className="mt-2 font-display text-xl font-bold text-brand-gold">
+                  {SCENES[scene].name}
+                </p>
+              </div>
+            </div>
+          ) : null}
+        </section>
+
+        <section className="mt-14">
+          <Step number="2" title="Create Your First Adventure" />
           <div className="mt-5 grid gap-5 rounded-[2.4rem] border border-white/10 bg-white/[.035] p-5 backdrop-blur-xl sm:p-7 lg:grid-cols-[1fr_280px]">
             <PhotoUploader
               file={photo}
               previewUrl={photoPreview}
+              companionName={companion.name}
               onChange={choosePhoto}
               onError={setError}
             />
@@ -292,23 +336,24 @@ export default function MemoryCreatePage() {
                 element={companion.starForm}
                 className="mx-auto aspect-square w-full max-w-44 rounded-[1.6rem] border border-brand-gold/15"
               />
-              <p className="mt-4 text-center font-display text-lg font-bold">
-                You + {companion.name}
+              <p className="mt-4 text-center text-[10px] font-bold uppercase tracking-[.18em] text-brand-gold/65">
+                Your Companion
+              </p>
+              <p className="mt-2 text-center font-display text-xl font-bold">
+                {companion.name}
+              </p>
+              <p className="mt-1 text-center text-xs text-white/40">
+                {companion.species}
               </p>
               <div className="mt-5 rounded-2xl bg-white/[.04] p-4 text-xs leading-6 text-white/42">
-                <strong className="text-white/70">For the best magic:</strong>
-                <br />✓ Face clearly visible
-                <br />✓ Good lighting
-                <br />✓ One person
+                <strong className="text-white/70">For the best memory:</strong>
+                <ul className="mt-2 space-y-1">
+                  <li>✓ Clear face</li>
+                  <li>✓ Good lighting</li>
+                  <li>✓ One person in photo</li>
+                </ul>
               </div>
             </aside>
-          </div>
-        </section>
-
-        <section className="mt-14">
-          <Step number="2" title="Choose your fantasy world" />
-          <div className="mt-5">
-            <SceneSelector selected={scene} onSelect={setScene} />
           </div>
         </section>
 
@@ -321,18 +366,28 @@ export default function MemoryCreatePage() {
         <div className="mt-10 text-center">
           <MagicButton
             onClick={createMemory}
-            disabled={!photo || !scene || creating}
+            disabled={!photo || !scene || creating || quota?.remaining === 0}
             className="min-w-64 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {creating ? (
-              <><Sparkles className="animate-spin" size={17} /> Opening the doorway...</>
+              <><Sparkles className="animate-spin" size={17} /> Creating your memory...</>
             ) : (
-              <>Generate Memory Preview <ArrowRight size={17} /></>
+              <>
+                Create My Memory ✨
+                <ArrowRight size={17} />
+              </>
             )}
           </MagicButton>
           <p className="mt-3 text-xs text-white/30">
-            Your photo is used only to create this memory.
+            Your photo is only used to create your magical memory.
           </p>
+          {quota?.enabled ? (
+            <p className={`mt-2 text-xs font-semibold ${quota.remaining === 0 ? "text-rose-200" : "text-brand-gold/65"}`}>
+              {quota.remaining === 0
+                ? "The first 100 early explorer memory spots have been claimed."
+                : `${quota.remaining} of ${quota.limit} early explorer memory spots remain.`}
+            </p>
+          ) : null}
         </div>
       </div>
     </main>

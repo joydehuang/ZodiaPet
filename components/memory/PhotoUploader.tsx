@@ -4,16 +4,51 @@ import Image from "next/image";
 import { ImagePlus, Sparkles } from "lucide-react";
 
 const MAX_PHOTO_SIZE = 10 * 1024 * 1024;
+const MAX_PREPARED_PHOTO_SIZE = 2.5 * 1024 * 1024;
 const ACCEPTED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+async function preparePhoto(source: File) {
+  const bitmap = await createImageBitmap(source);
+  try {
+    const maxEdge = 1800;
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas is unavailable.");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+    for (const quality of [0.86, 0.76, 0.66]) {
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", quality),
+      );
+      if (blob && blob.size <= MAX_PREPARED_PHOTO_SIZE) {
+        return new File(
+          [blob],
+          source.name.replace(/\.(jpe?g|png|webp)$/i, "") + ".jpg",
+          { type: "image/jpeg" },
+        );
+      }
+    }
+    throw new Error("prepared photo is too large");
+  } finally {
+    bitmap.close();
+  }
+}
 
 export function PhotoUploader({
   file,
   previewUrl,
+  companionName,
   onChange,
   onError,
 }: {
   file: File | null;
   previewUrl: string;
+  companionName: string;
   onChange: (file: File) => void;
   onError: (message: string) => void;
 }) {
@@ -24,34 +59,11 @@ export function PhotoUploader({
       return;
     }
     try {
-      if (next.type === "image/webp") {
-        const bitmap = await createImageBitmap(next);
-        const canvas = document.createElement("canvas");
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
-        canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
-        bitmap.close();
-        const png = await new Promise<Blob>((resolve, reject) =>
-          canvas.toBlob(
-            (blob) =>
-              blob ? resolve(blob) : reject(new Error("conversion failed")),
-            "image/png",
-          ),
-        );
-        if (png.size > MAX_PHOTO_SIZE) {
-          onError(
-            "The converted photo is larger than 10 MB. Choose a JPG or PNG.",
-          );
-          return;
-        }
-        next = new File([png], next.name.replace(/\.webp$/i, ".png"), {
-          type: "image/png",
-        });
-      }
+      next = await preparePhoto(next);
       onError("");
       onChange(next);
     } catch {
-      onError("This WebP photo could not be prepared. Choose a JPG or PNG.");
+      onError("This photo could not be prepared. Choose a smaller JPG, PNG or WebP.");
     }
   }
 
@@ -82,9 +94,11 @@ export function PhotoUploader({
           <div className="mx-auto grid size-16 place-items-center rounded-full border border-brand-gold/20 bg-brand-gold/[.08] text-brand-gold shadow-[0_0_45px_rgba(255,215,106,.12)]">
             <ImagePlus size={26} />
           </div>
-          <strong className="mt-5 block font-display text-xl">Upload Your Photo</strong>
+          <strong className="mt-5 block font-display text-xl">
+            Bring Yourself Into The Story
+          </strong>
           <p className="mt-2 text-sm text-white/45">
-            Your companion will join your adventure.
+            Upload your photo and let {companionName} join your adventure.
           </p>
           <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-brand-gold/60">
             <Sparkles size={12} /> JPG, PNG or WebP · Max 10 MB

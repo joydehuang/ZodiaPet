@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { getImageFormat } from "@/lib/image/image-formats";
 import { getMemory } from "@/lib/memories/repository";
+import { canAccessMemoryOriginal } from "@/lib/memories/access";
 
 type Props = {
   children: React.ReactNode;
@@ -10,7 +12,11 @@ export async function generateMetadata({ params }: Omit<Props, "children">): Pro
   const memory = await getMemory(params.id);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
   const canonical = siteUrl ? `${siteUrl}/memory/result/${params.id}` : undefined;
-  const rawImage = memory?.result_image_url;
+  const rawImage = memory
+    ? canAccessMemoryOriginal(memory)
+      ? `/api/memories/${encodeURIComponent(memory.id)}/original`
+      : memory.preview_image_url
+    : undefined;
   const image = rawImage
     ? /^https?:\/\//.test(rawImage)
       ? rawImage
@@ -19,12 +25,14 @@ export async function generateMetadata({ params }: Omit<Props, "children">): Pro
         : undefined
     : undefined;
   const petName = memory?.pet_name || "my cosmic companion";
+  const outputFormat = getImageFormat(memory?.format);
   const title = `A magical memory with ${petName} | ZodiaPet`;
   const description = `See the magical AI memory I created with ${petName}, my personal ZodiaPet companion.`;
 
   return {
     title,
     description,
+    robots: { index: false, follow: false },
     alternates: canonical ? { canonical } : undefined,
     openGraph: {
       title,
@@ -32,7 +40,14 @@ export async function generateMetadata({ params }: Omit<Props, "children">): Pro
       type: "website",
       url: canonical,
       siteName: "ZodiaPet",
-      images: image ? [{ url: image, alt: `A magical memory with ${petName}` }] : undefined,
+      images: image
+        ? [{
+            url: image,
+            width: outputFormat.width,
+            height: outputFormat.height,
+            alt: `A magical memory with ${petName}`,
+          }]
+        : undefined,
     },
     twitter: {
       card: image ? "summary_large_image" : "summary",

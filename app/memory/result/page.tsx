@@ -8,12 +8,12 @@ import { Logo } from "@/components/logo";
 import { MagicButton } from "@/components/MagicButton";
 import { MemoryPreview } from "@/components/memory/MemoryPreview";
 import { ARIA_ELEMENTS, ARIA_FORMS, AriaElement } from "@/data/aria-forms";
-import { AiMemory } from "@/lib/memories/types";
+import { PublicAiMemory } from "@/lib/memories/types";
 
 export default function MemoryResultPage() {
   const router = useRouter();
   const query = useSearchParams();
-  const [memory, setMemory] = useState<AiMemory | null>(null);
+  const [memory, setMemory] = useState<PublicAiMemory | null>(null);
   const [error, setError] = useState("");
   const snapshot = memory?.pet_snapshot as
     | { metadata?: Record<string, unknown> }
@@ -50,7 +50,7 @@ export default function MemoryResultPage() {
         );
         const value = await response.json();
         if (!response.ok) throw new Error(value.error || "Memory not found.");
-        const next = value as AiMemory;
+        const next = value as PublicAiMemory;
         if (next.status === "created" || next.status === "generating") {
           router.replace(`/memory/generating?id=${encodeURIComponent(resolvedMemoryId)}`);
           return;
@@ -87,12 +87,17 @@ export default function MemoryResultPage() {
           <>
             <MemoryPreview
               imageUrl={memory.result_image_url}
+              memoryId={memory.id}
               downloadUrl={`/api/memories/${encodeURIComponent(memory.id)}/download`}
               companionName={memory.pet_name}
               scene={memory.scene}
               formName={ariaForm?.formName}
               formSymbol={ariaForm?.symbol}
               zodiac={zodiac}
+              format={memory.format}
+              hdUnlocked={memory.hd_unlocked}
+              paymentsEnabled={memory.payments_enabled}
+              freeUnlockMode={memory.free_unlock_mode}
             />
           </>
         ) : error ? (

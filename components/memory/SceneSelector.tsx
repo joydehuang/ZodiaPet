@@ -11,7 +11,7 @@ export function SceneSelector({
   onSelect: (scene: SceneType) => void;
 }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-5 md:grid-cols-2">
       {(Object.keys(SCENES) as SceneType[]).map((scene, index) => (
         <SceneCard
           key={scene}

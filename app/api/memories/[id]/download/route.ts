@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getMemory } from "@/lib/memories/repository";
 import { loadAsset } from "@/lib/memories/storage";
+import { canAccessMemoryOriginal } from "@/lib/memories/access";
 
 function extensionFor(contentType: string) {
   if (contentType.includes("jpeg")) return "jpg";
@@ -17,7 +18,21 @@ export async function GET(
   { params }: { params: { id: string } },
 ) {
   const memory = await getMemory(params.id);
-  if (!memory?.result_image_url || memory.status !== "completed") {
+  if (!memory || memory.status !== "completed") {
+    return NextResponse.json(
+      { error: "The HD memory is not ready yet." },
+      { status: 404 },
+    );
+  }
+  if (!canAccessMemoryOriginal(memory)) {
+    return NextResponse.json(
+      { error: "Unlock this memory to download the HD original." },
+      { status: 402 },
+    );
+  }
+
+  const hdImageUrl = memory.hd_image_url || memory.result_image_url;
+  if (!hdImageUrl) {
     return NextResponse.json(
       { error: "The HD memory is not ready yet." },
       { status: 404 },
@@ -26,7 +41,7 @@ export async function GET(
 
   try {
     const image = await loadAsset(
-      memory.result_image_url,
+      hdImageUrl,
       new URL(request.url).origin,
     );
     const contentType = image.type || "image/png";

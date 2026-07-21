@@ -1,19 +1,19 @@
 import { imageGenerationService } from "@/lib/image-generation";
+import { DEFAULT_IMAGE_FORMAT, ImageFormat } from "@/lib/image/image-formats";
 import { SceneType } from "@/lib/memory";
 import { petIdentityService, PetDNA } from "@/lib/pet-identity";
 
 export type MemoryGeneratorInput = {
   userImage: Blob;
   companionReferenceImage: Blob;
-  companionFormBackground?: Blob;
   companionDNA: PetDNA;
   scene: SceneType;
+  format?: ImageFormat;
   generationSource?: Blob;
 };
 
 export type MemoryGeneratorOutput = {
-  previewImage: Blob;
-  hdImage: Blob;
+  originalImage: Blob;
   status: "completed";
 };
 
@@ -22,6 +22,7 @@ export class MemoryGeneratorService {
     const prompt = petIdentityService.buildGenerationPrompt(
       input.companionDNA,
       input.scene,
+      input.format,
     );
 
     petIdentityService.assertPetConsistency({
@@ -33,8 +34,8 @@ export class MemoryGeneratorService {
     const result = await imageGenerationService.generate({
       user_image: input.userImage,
       companion_reference_image: input.companionReferenceImage,
-      companion_form_background: input.companionFormBackground,
       scene: input.scene,
+      format: input.format || DEFAULT_IMAGE_FORMAT,
       prompt,
       source_image: input.generationSource,
     });
@@ -47,8 +48,7 @@ export class MemoryGeneratorService {
     });
 
     return {
-      previewImage: result.generated_memory_image,
-      hdImage: result.generated_memory_image,
+      originalImage: result.generated_memory_image,
       status: "completed",
     };
   }

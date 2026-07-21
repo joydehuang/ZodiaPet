@@ -12,7 +12,10 @@ import { Hero } from "@/components/Hero";
 import { MysteryCompanionCard, PetCard } from "@/components/PetCard";
 import { MagicButton } from "@/components/MagicButton";
 import { Logo } from "@/components/logo";
-import { COMPANIONS } from "@/data/companions";
+import {
+  COMPANION_UNIVERSE,
+  SECRET_COMPANION,
+} from "@/data/companion-universe";
 
 export default function Home() {
   return (
@@ -66,12 +69,12 @@ export default function Home() {
 
       <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
         <Title
-          eyebrow="The first constellation"
-          title="Six magical souls are waiting to find their human"
-          copy="A glimpse of the companion universe waiting beyond the stars."
+          eyebrow="Companion universe"
+          title="More magical companions are waiting beyond the stars"
+          copy="A glimpse of the companion universe waiting to be discovered."
         />
         <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {COMPANIONS.filter((companion) => companion.key !== "ember").map((companion, index) => (
+          {COMPANION_UNIVERSE.map((companion, index) => (
             <PetCard
               key={companion.key}
               companion={companion}
@@ -79,7 +82,7 @@ export default function Home() {
               compact
             />
           ))}
-          <MysteryCompanionCard index={5} compact />
+          <MysteryCompanionCard companion={SECRET_COMPANION} index={5} compact />
         </div>
       </section>
 

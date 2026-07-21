@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { Logo } from "@/components/logo";
@@ -19,6 +19,12 @@ function failureMessage(value: unknown) {
 
 function wait(milliseconds: number) {
   return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+}
+
+class MemoryGenerationError extends Error {
+  constructor(message: string, readonly retryable: boolean) {
+    super(message);
+  }
 }
 
 async function readApiResponse(response: Response) {
@@ -42,6 +48,8 @@ export default function MemoryGeneratingPage() {
   const [attempt, setAttempt] = useState(0);
   const [companionName, setCompanionName] = useState("");
   const [error, setError] = useState("");
+  const [retryable, setRetryable] = useState(true);
+  const startedRun = useRef("");
 
   useEffect(() => {
     let active = true;
@@ -55,6 +63,13 @@ export default function MemoryGeneratingPage() {
       };
     }
     const resolvedMemoryId = memoryId;
+    const runKey = `${resolvedMemoryId}:${attempt}`;
+    if (startedRun.current === runKey) {
+      return () => {
+        active = false;
+      };
+    }
+    startedRun.current = runKey;
 
     async function loadMemory() {
       const response = await fetch(`/api/memories/${encodeURIComponent(resolvedMemoryId)}`, {
@@ -92,6 +107,7 @@ export default function MemoryGeneratingPage() {
 
     async function begin() {
       setError("");
+      setRetryable(true);
       try {
         const memory = await loadMemory();
         if (memory.status === "completed") {
@@ -110,9 +126,14 @@ export default function MemoryGeneratingPage() {
         });
         const value = await readApiResponse(response);
         if (!response.ok) {
-          throw new Error(
-            failureMessage((value as { error?: unknown }).error),
+          const apiError = (value as { error?: unknown }).error;
+          const canRetry = !(
+            apiError &&
+            typeof apiError === "object" &&
+            "retryable" in apiError &&
+            (apiError as { retryable?: unknown }).retryable === false
           );
+          throw new MemoryGenerationError(failureMessage(apiError), canRetry);
         }
         if ((value as AiMemory).status === "completed") {
           openResult();
@@ -121,6 +142,9 @@ export default function MemoryGeneratingPage() {
         }
       } catch (reason) {
         if (active) {
+          setRetryable(
+            !(reason instanceof MemoryGenerationError) || reason.retryable,
+          );
           setError(
             reason instanceof Error
               ? reason.message
@@ -150,9 +174,11 @@ export default function MemoryGeneratingPage() {
             </h1>
             <p className="mt-4 leading-7 text-white/48">{error}</p>
             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-              <MagicButton onClick={() => setAttempt((value) => value + 1)}>
-                <RefreshCw size={17} /> Try the magic again
-              </MagicButton>
+              {retryable ? (
+                <MagicButton onClick={() => setAttempt((value) => value + 1)}>
+                  <RefreshCw size={17} /> Try the magic again
+                </MagicButton>
+              ) : null}
               <MagicButton href="/memory/create">Choose another moment</MagicButton>
             </div>
           </div>

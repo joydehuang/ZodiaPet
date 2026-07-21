@@ -12,9 +12,8 @@ import {
 import {
   getPendingCompanion,
   getSavedCompanion,
-  hasCompanionEmailBinding,
-  markCompanionEmailBinding,
   saveCompanion,
+  saveCompanionEmailInterest,
   saveGuestCompanionSnapshot,
 } from "@/lib/companion-storage";
 
@@ -38,6 +37,9 @@ export default function CompanionPage() {
       const pending = getPendingCompanion();
       const persisted = getSavedCompanion();
       let current = pending || persisted?.companion || null;
+      let isSaved = Boolean(
+        current && persisted?.companion.id === current.id,
+      );
 
       const hash = new URLSearchParams(window.location.hash.slice(1));
       const accessToken = hash.get("access_token");
@@ -55,7 +57,7 @@ export default function CompanionPage() {
             current = restoreAriaCompanion(payload.companion);
             saveCompanion(current);
             saveGuestCompanionSnapshot(current);
-            if (payload.email) markCompanionEmailBinding(current.id, payload.email);
+            isSaved = true;
           }
         } catch {
           // Keep the device-local companion if a used or expired link cannot be restored.
@@ -65,13 +67,13 @@ export default function CompanionPage() {
       }
 
       if (current) {
-        // The guest owns this local snapshot before any account or email step.
+        // Keep a lightweight draft so the reveal survives a refresh. The full
+        // companion is only persisted when the user explicitly saves it.
         saveGuestCompanionSnapshot(current);
-        saveCompanion(current);
       }
       if (!active) return;
       setCompanion(current);
-      setSaved(Boolean(current && hasCompanionEmailBinding(current.id)));
+      setSaved(isSaved);
       setReady(true);
     }
 
@@ -85,16 +87,21 @@ export default function CompanionPage() {
     if (!companion) return;
     saveCompanion(companion);
     saveGuestCompanionSnapshot(companion);
+    setSaved(true);
   }
 
   function openMemory() {
     persistLocally();
   }
 
-  function handleSaved(email: string) {
+  function handleSave() {
+    persistLocally();
+    setSaveModalOpen(true);
+  }
+
+  function handleEmailCaptured(email: string) {
     if (!companion) return;
-    markCompanionEmailBinding(companion.id, email);
-    setSaved(true);
+    saveCompanionEmailInterest(companion.id, email);
   }
 
   return (
@@ -104,7 +111,7 @@ export default function CompanionPage() {
         <CompanionResult
           companion={companion}
           saved={saved}
-          onSave={() => setSaveModalOpen(true)}
+          onSave={handleSave}
           onMemory={openMemory}
         />
       ) : ready ? (
@@ -118,10 +125,10 @@ export default function CompanionPage() {
       ) : null}
       {companion ? (
         <SaveCompanionModal
-          companion={companion}
+          companionName={companion.name}
           open={saveModalOpen}
           onClose={() => setSaveModalOpen(false)}
-          onSaved={handleSaved}
+          onEmailCaptured={handleEmailCaptured}
         />
       ) : null}
     </main>

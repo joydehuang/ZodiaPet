@@ -4,6 +4,7 @@ import {
   ImageGenerationOutput,
   ImageProvider,
 } from "./types";
+import { getProviderRequestSize } from "@/lib/image/image-formats";
 
 const OPENAI_IMAGES_EDIT_URL = "https://api.openai.com/v1/images/edits";
 export const DEFAULT_OPENAI_IMAGE_MODEL = "gpt-image-2";
@@ -131,7 +132,11 @@ export class OpenAIImageProvider implements ImageProvider {
     form.set("model", this.model);
     form.set("prompt", input.prompt);
     form.set("quality", process.env.OPENAI_IMAGE_QUALITY || "medium");
-    form.set("size", process.env.OPENAI_IMAGE_SIZE || "1024x1024");
+    form.set(
+      "size",
+      process.env.OPENAI_IMAGE_SIZE ||
+        getProviderRequestSize("openai", input.format),
+    );
     form.set("output_format", "png");
     form.append(
       "image[]",
@@ -143,14 +148,6 @@ export class OpenAIImageProvider implements ImageProvider {
       input.companion_reference_image,
       imageFilename("companion-reference", input.companion_reference_image),
     );
-    if (input.companion_form_background) {
-      form.append(
-        "image[]",
-        input.companion_form_background,
-        imageFilename("companion-form", input.companion_form_background),
-      );
-    }
-
     let response: Response;
     try {
       response = await fetch(OPENAI_IMAGES_EDIT_URL, {

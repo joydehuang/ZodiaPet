@@ -1,8 +1,20 @@
 import { NextResponse } from "next/server";
+import {
+  createSocialMemoryImage,
+} from "@/lib/image/preview-processor";
+import { resolveImageFormat } from "@/lib/image/image-formats";
 import { normalizeImageGenerationError } from "@/lib/image-generation";
 import { memoryGeneratorService } from "@/lib/image/memory-generator";
-import { getMemory, updateMemory } from "@/lib/memories/repository";
-import { loadAsset, saveAsset } from "@/lib/memories/storage";
+import { acquireMemoryGenerationLock } from "@/lib/memories/generation-lock";
+import {
+  claimMemoryGeneration,
+  getMemory,
+  updateMemory,
+} from "@/lib/memories/repository";
+import { ensureMemoryPreview } from "@/lib/memories/preview";
+import { reserveMemoryGenerationSlot } from "@/lib/memories/quota";
+import { loadAsset, savePrivateAsset } from "@/lib/memories/storage";
+import { toPublicAiMemory } from "@/lib/memories/types";
 import {
   petIdentityService,
   PetIdentityError,
@@ -18,6 +30,7 @@ function imageExtension(image: Blob) {
 
 export async function POST(request: Request) {
   let memoryId = "";
+  let releaseGenerationLock: (() => void) | undefined;
 
   let body: { memoryId?: unknown };
   try {
@@ -49,6 +62,8 @@ export async function POST(request: Request) {
       );
     }
     memoryId = body.memoryId;
+    const generationLock = await acquireMemoryGenerationLock(memoryId);
+    releaseGenerationLock = generationLock.release;
 
     const memory = await getMemory(memoryId);
     if (!memory) {
@@ -63,56 +78,110 @@ export async function POST(request: Request) {
         { status: 404 },
       );
     }
-    if (memory.status === "completed") return NextResponse.json(memory);
+    const origin = new URL(request.url).origin;
+    if (memory.status === "completed") {
+      const ready = await ensureMemoryPreview(memory, origin);
+      return NextResponse.json(toPublicAiMemory(ready));
+    }
     if (memory.status === "generating") {
-      return NextResponse.json(memory, { status: 202 });
+      return NextResponse.json(toPublicAiMemory(memory), { status: 202 });
+    }
+    if (generationLock.waited && memory.status === "failed") {
+      // This request was a duplicate of the attempt that just failed. Return
+      // that result instead of silently charging for an automatic second try.
+      return NextResponse.json(toPublicAiMemory(memory));
     }
 
-    const identity = await petIdentityService.loadPetIdentity(memory.pet_id);
-    const ariaForm = petIdentityService.getAriaFormContext(identity);
-    const prompt = petIdentityService.buildGenerationPrompt(identity, memory.scene);
-    await updateMemory(memoryId, {
-      status: "generating",
-      error_message: undefined,
-      prompt,
-    });
+    const quota = await reserveMemoryGenerationSlot(memoryId);
+    if (!quota.allowed) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "early_access_full",
+            message:
+              "Our first 100 magical memory spots have been claimed. Your companion is still safely saved for the next opening.",
+            retryable: false,
+          },
+          quota,
+        },
+        { status: 403 },
+      );
+    }
 
-    const [userPhoto, petReference, sourceImage, formBackground] = await Promise.all([
-      loadAsset(memory.user_photo_url, new URL(request.url).origin),
-      petIdentityService.loadReferenceImage(
+    const claimedMemory = await claimMemoryGeneration(memoryId);
+    if (!claimedMemory) {
+      const current = await getMemory(memoryId);
+      if (!current) {
+        return NextResponse.json(
+          { error: { code: "not_found", message: "Memory not found.", retryable: false } },
+          { status: 404 },
+        );
+      }
+      const ready =
+        current.status === "completed"
+          ? await ensureMemoryPreview(current, origin)
+          : current;
+      return NextResponse.json(toPublicAiMemory(ready), {
+        status: ready.status === "generating" ? 202 : 200,
+      });
+    }
+
+    let workingMemory = claimedMemory;
+    let originalImage: Blob;
+
+    if (workingMemory.hd_image_url) {
+      // A previous attempt already paid for and saved the original. Only retry
+      // the free local preview processing step.
+      originalImage = await loadAsset(workingMemory.hd_image_url, origin);
+    } else {
+      const identity = await petIdentityService.loadPetIdentity(memory.pet_id);
+      const format = resolveImageFormat(memory.format);
+      const prompt = petIdentityService.buildGenerationPrompt(
         identity,
-        new URL(request.url).origin,
-      ),
-      loadAsset(
-        memory.generation_source_url || memory.user_photo_url,
-        new URL(request.url).origin,
-      ),
-      ariaForm
-        ? loadAsset(
-            ariaForm.form.backgroundImage,
-            new URL(request.url).origin,
-          )
-        : Promise.resolve(undefined),
-    ]);
-    const result = await memoryGeneratorService.generate({
-      userImage: userPhoto,
-      companionReferenceImage: petReference,
-      companionFormBackground: formBackground,
-      companionDNA: identity,
-      scene: memory.scene,
-      generationSource: sourceImage,
-    });
-    const resultUrl = await saveAsset(
-      "memory-results",
-      result.previewImage,
-      `${memoryId}.${imageExtension(result.previewImage)}`,
-    );
+        memory.scene,
+        format,
+      );
+      workingMemory = await updateMemory(memoryId, { prompt, format });
+
+      const [userPhoto, petReference, sourceImage] =
+        await Promise.all([
+          loadAsset(memory.user_photo_url, origin),
+          petIdentityService.loadReferenceImage(identity, origin),
+          loadAsset(
+            memory.generation_source_url || memory.user_photo_url,
+            origin,
+          ),
+        ]);
+      const result = await memoryGeneratorService.generate({
+        userImage: userPhoto,
+        companionReferenceImage: petReference,
+        companionDNA: identity,
+        scene: memory.scene,
+        format,
+        generationSource: sourceImage,
+      });
+      originalImage = await createSocialMemoryImage(
+        result.originalImage,
+        format,
+      );
+      const hdImageUrl = await savePrivateAsset(
+        "memory-originals",
+        originalImage,
+        `${memoryId}.${imageExtension(originalImage)}`,
+      );
+      workingMemory = await updateMemory(memoryId, {
+        hd_image_url: hdImageUrl,
+      });
+    }
+
+    // The preview is always derived from the saved original; no second model
+    // request is made and both versions depict the exact same moment.
+    workingMemory = await ensureMemoryPreview(workingMemory, origin);
     const completed = await updateMemory(memoryId, {
       status: "completed",
-      result_image_url: resultUrl,
       error_message: undefined,
     });
-    return NextResponse.json(completed);
+    return NextResponse.json(toPublicAiMemory(completed));
   } catch (error) {
     let publicMessage: string;
     let status: number;
@@ -163,5 +232,7 @@ export async function POST(request: Request) {
       { error: publicError },
       { status },
     );
+  } finally {
+    releaseGenerationLock?.();
   }
 }

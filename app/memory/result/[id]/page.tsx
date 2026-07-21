@@ -4,16 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Download,
   Image as ImageIcon,
   LoaderCircle,
   RefreshCw,
   Sparkles,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { SocialShare } from "@/components/SocialShare";
+import { MemoryOfferOptions } from "@/components/memory/MemoryOfferOptions";
+import { FreeMemoryUnlock } from "@/components/memory/FreeMemoryUnlock";
+import { MemoryUnlockedPanel } from "@/components/memory/MemoryUnlockedPanel";
 import { SCENES } from "@/lib/memory";
-import { AiMemory } from "@/lib/memories/types";
+import { PublicAiMemory } from "@/lib/memories/types";
+import { getImageFormat } from "@/lib/image/image-formats";
 
 type GenerationFailure = {
   code: string;
@@ -45,7 +47,7 @@ function parseFailure(value: unknown): GenerationFailure {
 
 export default function ResultPage() {
   const { id } = useParams<{ id: string }>();
-  const [memory, setMemory] = useState<AiMemory | null>(null);
+  const [memory, setMemory] = useState<PublicAiMemory | null>(null);
   const [failure, setFailure] = useState<GenerationFailure | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const started = useRef(false);
@@ -126,9 +128,10 @@ export default function ResultPage() {
   const visibleFailure = failure || persistedFailure;
   const failed = Boolean(visibleFailure);
   const done = memory?.status === "completed";
-  const shareText = memory
-    ? `I created a magical memory with ${memory.pet_name}, my ZodiaPet companion! ✨`
-    : "Meet my magical ZodiaPet companion! ✨";
+  const outputFormat = getImageFormat(memory?.format);
+  const displayImageUrl = memory?.hd_unlocked
+    ? memory.hd_image_url || memory.preview_image_url || memory.result_image_url
+    : memory?.preview_image_url || memory?.result_image_url;
 
   return (
     <main className="reveal-world min-h-screen pb-20">
@@ -158,14 +161,18 @@ export default function ResultPage() {
         </header>
 
         <section className="reveal-card mx-auto mt-10 overflow-hidden p-3 sm:p-4">
-          {done && memory?.result_image_url ? (
+          {done && displayImageUrl ? (
             <img
-              src={memory.result_image_url}
+              src={displayImageUrl}
               alt={`AI memory with ${memory.pet_name}`}
-              className="mx-auto aspect-square w-full rounded-[1.6rem] object-cover"
+              className="mx-auto w-full max-w-3xl rounded-[1.6rem] object-contain"
+              style={{ aspectRatio: `${outputFormat.width} / ${outputFormat.height}` }}
             />
           ) : (
-            <div className="grid aspect-square max-h-[650px] place-items-center rounded-[1.6rem] bg-gradient-to-br from-brand-purple/10 to-brand-cosmic text-center">
+            <div
+              className="grid max-h-[760px] place-items-center rounded-[1.6rem] bg-gradient-to-br from-brand-purple/10 to-brand-cosmic text-center"
+              style={{ aspectRatio: `${outputFormat.width} / ${outputFormat.height}` }}
+            >
               <div>
                 {failed ? (
                   <ImageIcon className="mx-auto text-rose-300" size={42} />
@@ -187,21 +194,38 @@ export default function ResultPage() {
           )}
         </section>
 
-        {done && memory?.result_image_url && (
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <a
-              href={`/api/memories/${encodeURIComponent(memory.id)}/download`}
-              className="magic-button"
-            >
-              <Download size={17} />
-              Download
-            </a>
-            <SocialShare
-              title={`${memory.pet_name}'s magical ZodiaPet memory`}
-              text={shareText}
-              imageUrl={memory.result_image_url}
+        {done && displayImageUrl && (
+          memory.hd_unlocked ? (
+            <MemoryUnlockedPanel
+              memoryId={memory.id}
+              companionName={memory.pet_name}
+              downloadUrl={`/api/memories/${encodeURIComponent(memory.id)}/download`}
+              imageUrl={`/api/memories/${encodeURIComponent(memory.id)}/original`}
             />
-          </div>
+          ) : memory.free_unlock_mode ? (
+            <FreeMemoryUnlock
+              memoryId={memory.id}
+              companionName={memory.pet_name}
+              onUnlocked={setMemory}
+            />
+          ) : (
+            <section className="memory-panel mx-auto mt-8 max-w-4xl p-7 text-center sm:p-9">
+              <Sparkles className="mx-auto text-brand-gold" size={26} />
+              <h2 className="mt-4 font-display text-3xl font-bold">
+                Choose How Your Adventure Lives On ✨
+              </h2>
+              <p className="mx-auto mt-3 max-w-lg leading-7 text-white/48">
+                Share your story with the world, or keep your first chapter with {memory.pet_name} forever.
+              </p>
+              <MemoryOfferOptions
+                memoryId={memory.id}
+                companionName={memory.pet_name}
+                paymentsEnabled={memory.payments_enabled}
+                downloadUrl={`/api/memories/${encodeURIComponent(memory.id)}/download`}
+                socialImageUrl={`/api/memories/${encodeURIComponent(memory.id)}/original`}
+              />
+            </section>
+          )
         )}
 
         {failed && memory && (

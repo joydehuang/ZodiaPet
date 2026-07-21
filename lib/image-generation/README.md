@@ -11,25 +11,33 @@ SDK, selects a provider, or sends a provider API key. The server-side flow is:
 
 - `user_image`
 - `companion_reference_image`
-- optional `companion_form_background`
 - `scene`
+- `format` (`instagramPortrait` by default)
 - the server-built identity-lock prompt
 
 It returns a provider-neutral `generated_memory_image` blob plus internal
 provider/model metadata for server logging.
 
+The provider is asked for the closest supported portrait size. ZodiaPet then
+normalizes the one returned image locally to the exact selected social format.
+The default HD original and its preview derivative are both 1080x1350 (4:5).
+Ratio differences are filled with a blurred background layer while the full
+foreground is contained, so the person's face and Aria are never cropped.
+
 ## Current provider: Volcengine Ark Seedream
 
-`VolcengineSeedreamProvider` sends the user portrait, companion reference, and
-optional Aria Cosmic Form background to Volcengine Ark as ordered Base64 image
-inputs. Seedream returns one image, which is converted to a Blob and persisted
-by ZodiaPet immediately.
+`VolcengineSeedreamProvider` sends the user portrait and companion reference to
+Volcengine Ark as ordered Base64 image inputs. The selected memory scene is
+enforced by the server-built prompt. Aria's Cosmic Form is identity metadata
+and a subtle aura treatment; it is never supplied as an environment reference.
+Seedream returns one image, which is converted to a Blob and persisted by
+ZodiaPet immediately.
 
 ```env
 IMAGE_GENERATION_PROVIDER=volcengine
 VOLCENGINE_ARK_API_KEY=...
 VOLCENGINE_IMAGE_MODEL=doubao-seedream-4-0-250828
-VOLCENGINE_IMAGE_SIZE=2K
+VOLCENGINE_IMAGE_SIZE=1760x2200
 VOLCENGINE_IMAGE_WATERMARK=false
 ```
 
@@ -38,9 +46,8 @@ prefix.
 
 ## Optional provider: OpenAI Images API
 
-`OpenAIImageProvider` sends the user photo, companion reference image, and
-optional Cosmic Form background to the Image Edits endpoint as ordered
-`image[]` references. The default model is
+`OpenAIImageProvider` sends the user photo and companion reference image to the
+Image Edits endpoint as ordered `image[]` references. The default model is
 `gpt-image-2`; configure it with:
 
 ```env
@@ -48,7 +55,7 @@ IMAGE_GENERATION_PROVIDER=openai
 OPENAI_API_KEY=sk-...
 OPENAI_IMAGE_MODEL=gpt-image-2
 OPENAI_IMAGE_QUALITY=medium
-OPENAI_IMAGE_SIZE=1024x1024
+OPENAI_IMAGE_SIZE=1024x1536
 ```
 
 ## Future providers

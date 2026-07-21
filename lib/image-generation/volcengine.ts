@@ -4,6 +4,7 @@ import {
   ImageGenerationOutput,
   ImageProvider,
 } from "./types";
+import { getProviderRequestSize } from "@/lib/image/image-formats";
 
 const VOLCENGINE_IMAGE_GENERATIONS_URL =
   "https://ark.cn-beijing.volces.com/api/v3/images/generations";
@@ -219,8 +220,7 @@ export class VolcengineSeedreamProvider implements ImageProvider {
     const referenceImages = [
       input.user_image,
       input.companion_reference_image,
-      input.companion_form_background,
-    ].filter((image): image is Blob => image instanceof Blob);
+    ];
     const images = await Promise.all(referenceImages.map(imageDataUrl));
     const controller = new AbortController();
     const timeout = setTimeout(
@@ -240,7 +240,9 @@ export class VolcengineSeedreamProvider implements ImageProvider {
           model: this.model,
           prompt: input.prompt,
           image: images,
-          size: process.env.VOLCENGINE_IMAGE_SIZE || "2K",
+          size:
+            process.env.VOLCENGINE_IMAGE_SIZE ||
+            getProviderRequestSize("volcengine", input.format),
           sequential_image_generation: "disabled",
           stream: false,
           response_format: "b64_json",

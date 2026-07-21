@@ -157,7 +157,7 @@ export class HuggingFaceImageProvider implements ImageGenerationProvider {
         parameters: {
           prompt,
           negative_prompt:
-            "different identity, altered face, extra people, extra limbs, duplicate pet, text, watermark, low quality, blurry",
+            "split image, split screen, diptych, triptych, collage, multiple panels, storyboard, comic layout, poster composition, before and after, multiple scenes, multiple locations, separate sky section, separate landscape section, different identity, altered face, extra people, extra limbs, duplicate pet, extra animals, text, watermark, border, low quality, blurry",
           guidance_scale: 3.5,
           num_inference_steps: 8,
         },

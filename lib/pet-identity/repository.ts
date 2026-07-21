@@ -1,9 +1,9 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { PetDNA } from "./types";
+import { supabaseProjectUrl, supabaseRestUrl } from "@/lib/supabase/url";
 
 const dataFile = path.join(process.cwd(), ".data", "pet-identities.json");
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 async function localRows(): Promise<PetDNA[]> {
@@ -20,9 +20,9 @@ async function saveLocal(rows: PetDNA[]) {
 }
 
 export async function findPetIdentity(petId: string) {
-  if (supabaseUrl && serviceKey) {
+  if (supabaseProjectUrl && serviceKey) {
     const response = await fetch(
-      `${supabaseUrl}/rest/v1/pet_identities?pet_id=eq.${encodeURIComponent(petId)}&select=*&limit=1`,
+      supabaseRestUrl(`pet_identities?pet_id=eq.${encodeURIComponent(petId)}&select=*&limit=1`),
       {
         headers: {
           Authorization: `Bearer ${serviceKey}`,
@@ -41,8 +41,8 @@ export async function findPetIdentity(petId: string) {
 }
 
 export async function createPetIdentity(identity: PetDNA) {
-  if (supabaseUrl && serviceKey) {
-    const response = await fetch(`${supabaseUrl}/rest/v1/pet_identities`, {
+  if (supabaseProjectUrl && serviceKey) {
+    const response = await fetch(supabaseRestUrl("pet_identities"), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${serviceKey}`,
@@ -68,9 +68,9 @@ export async function createPetIdentity(identity: PetDNA) {
 }
 
 export async function updatePetIdentity(identity: PetDNA) {
-  if (supabaseUrl && serviceKey) {
+  if (supabaseProjectUrl && serviceKey) {
     const response = await fetch(
-      `${supabaseUrl}/rest/v1/pet_identities?pet_id=eq.${encodeURIComponent(identity.pet_id)}`,
+      supabaseRestUrl(`pet_identities?pet_id=eq.${encodeURIComponent(identity.pet_id)}`),
       {
         method: "PATCH",
         headers: {

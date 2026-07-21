@@ -1,16 +1,17 @@
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+import { supabaseProjectUrl } from "@/lib/supabase/url";
+
 const publicKey =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export function magicLinkConfigured() {
-  return Boolean(supabaseUrl && publicKey);
+  return Boolean(supabaseProjectUrl && publicKey);
 }
 
 export async function sendCompanionMagicLink(email: string, redirectTo: string) {
-  if (!supabaseUrl || !publicKey) return { sent: false as const };
+  if (!supabaseProjectUrl || !publicKey) return { sent: false as const };
 
-  const endpoint = new URL(`${supabaseUrl}/auth/v1/otp`);
+  const endpoint = new URL(`${supabaseProjectUrl}/auth/v1/otp`);
   endpoint.searchParams.set("redirect_to", redirectTo);
   const response = await fetch(endpoint, {
     method: "POST",
@@ -43,8 +44,8 @@ export async function sendCompanionMagicLink(email: string, redirectTo: string) 
 }
 
 export async function getMagicLinkUser(accessToken: string) {
-  if (!supabaseUrl || !publicKey) return null;
-  const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
+  if (!supabaseProjectUrl || !publicKey) return null;
+  const response = await fetch(`${supabaseProjectUrl}/auth/v1/user`, {
     headers: {
       apikey: publicKey,
       Authorization: `Bearer ${accessToken}`,

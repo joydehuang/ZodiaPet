@@ -1,9 +1,9 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { AiMemory } from "./types";
+import { supabaseProjectUrl, supabaseRestUrl } from "@/lib/supabase/url";
 
 const dataFile = path.join(process.cwd(), ".data", "ai-memories.json");
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 async function localRows(): Promise<AiMemory[]> {
@@ -44,8 +44,8 @@ async function responseRows(response: Response) {
 export async function createMemory(
   input: Omit<AiMemory, "id" | "created_at">,
 ) {
-  if (url && key) {
-    const response = await fetch(`${url}/rest/v1/ai_memories`, {
+  if (supabaseProjectUrl && key) {
+    const response = await fetch(supabaseRestUrl("ai_memories"), {
       method: "POST",
       headers: headers("return=representation"),
       body: JSON.stringify(input),
@@ -65,9 +65,9 @@ export async function createMemory(
 }
 
 export async function getMemory(id: string) {
-  if (url && key) {
+  if (supabaseProjectUrl && key) {
     const response = await fetch(
-      `${url}/rest/v1/ai_memories?id=eq.${encodeURIComponent(id)}&select=*&limit=1`,
+      supabaseRestUrl(`ai_memories?id=eq.${encodeURIComponent(id)}&select=*&limit=1`),
       { headers: headers(), cache: "no-store" },
     );
     return (await responseRows(response))[0] as AiMemory | undefined;
@@ -76,9 +76,9 @@ export async function getMemory(id: string) {
 }
 
 export async function updateMemory(id: string, patch: Partial<AiMemory>) {
-  if (url && key) {
+  if (supabaseProjectUrl && key) {
     const response = await fetch(
-      `${url}/rest/v1/ai_memories?id=eq.${encodeURIComponent(id)}`,
+      supabaseRestUrl(`ai_memories?id=eq.${encodeURIComponent(id)}`),
       {
         method: "PATCH",
         headers: headers("return=representation"),
@@ -101,9 +101,9 @@ export async function updateMemory(id: string, patch: Partial<AiMemory>) {
  * means another server instance has already claimed the generation.
  */
 export async function claimMemoryGeneration(id: string) {
-  if (url && key) {
+  if (supabaseProjectUrl && key) {
     const response = await fetch(
-      `${url}/rest/v1/ai_memories?id=eq.${encodeURIComponent(id)}&status=in.(created,failed)`,
+      supabaseRestUrl(`ai_memories?id=eq.${encodeURIComponent(id)}&status=in.(created,failed)`),
       {
         method: "PATCH",
         headers: headers("return=representation"),

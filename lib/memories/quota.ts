@@ -1,6 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { freeUnlockModeEnabled } from "@/lib/memories/access";
+import { supabaseProjectUrl, supabaseRestUrl } from "@/lib/supabase/url";
 
 type QuotaClaim = {
   memoryId: string;
@@ -21,7 +22,6 @@ export type MemoryQuotaReservation = MemoryQuotaStatus & {
 };
 
 const quotaFile = path.join(process.cwd(), ".data", "memory-generation-quota.json");
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const globalQuota = globalThis as typeof globalThis & {
   __zodiapetQuotaQueue?: Promise<void>;
@@ -78,9 +78,9 @@ function statusFromCount(claimed: number): MemoryQuotaStatus {
 }
 
 async function supabaseStatus() {
-  if (!supabaseUrl || !serviceKey) return null;
+  if (!supabaseProjectUrl || !serviceKey) return null;
   const response = await fetch(
-    `${supabaseUrl}/rest/v1/memory_generation_slots?select=id&limit=${memoryGenerationLimit()}`,
+    supabaseRestUrl(`memory_generation_slots?select=id&limit=${memoryGenerationLimit()}`),
     {
       headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey },
       cache: "no-store",
@@ -108,9 +108,9 @@ export async function reserveMemoryGenerationSlot(
     return { ...statusFromCount(0), allowed: true, slot: null };
   }
 
-  if (supabaseUrl && serviceKey) {
+  if (supabaseProjectUrl && serviceKey) {
     const response = await fetch(
-      `${supabaseUrl}/rest/v1/rpc/claim_memory_generation_slot`,
+      supabaseRestUrl("rpc/claim_memory_generation_slot"),
       {
         method: "POST",
         headers: {

@@ -1,5 +1,6 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { supabaseProjectUrl, supabaseRestUrl } from "@/lib/supabase/url";
 
 export const MEMORY_FEEDBACK_CHOICES = [
   "more_adventures",
@@ -27,7 +28,6 @@ type MemoryFeedback = {
 };
 
 const dataFile = path.join(process.cwd(), ".data", "memory-feedback.json");
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 async function saveLocally(feedback: MemoryFeedback) {
@@ -52,9 +52,9 @@ export async function saveMemoryFeedback(
     created_at: new Date().toISOString(),
   };
 
-  if (supabaseUrl && serviceKey) {
+  if (supabaseProjectUrl && serviceKey) {
     try {
-      const response = await fetch(`${supabaseUrl}/rest/v1/memory_feedback`, {
+      const response = await fetch(supabaseRestUrl("memory_feedback"), {
         method: "POST",
         headers: {
           Authorization: `Bearer ${serviceKey}`,

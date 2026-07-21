@@ -1,7 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { supabaseProjectUrl } from "@/lib/supabase/url";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const publicFolders = new Set(["memory-results", "memory-previews"]);
 
@@ -42,8 +42,8 @@ async function uploadSupabaseAsset(
   file: Blob,
   isPublic: boolean,
 ) {
-  if (!url || !key) throw new Error("Supabase Storage is not configured.");
-  const response = await fetch(`${url}/storage/v1/object/${objectPath}`, {
+  if (!supabaseProjectUrl || !key) throw new Error("Supabase Storage is not configured.");
+  const response = await fetch(`${supabaseProjectUrl}/storage/v1/object/${objectPath}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${key}`,
@@ -55,13 +55,13 @@ async function uploadSupabaseAsset(
   });
   if (!response.ok) throw new Error("Supabase Storage upload failed.");
   return isPublic
-    ? `${url}/storage/v1/object/public/${objectPath}`
+    ? `${supabaseProjectUrl}/storage/v1/object/public/${objectPath}`
     : `supabase://${objectPath}`;
 }
 
 export async function saveAsset(folder: string, file: Blob, name: string) {
   const objectPath = `${folder}/${crypto.randomUUID()}-${safeName(name)}`;
-  if (url && key) {
+  if (supabaseProjectUrl && key) {
     return uploadSupabaseAsset(objectPath, file, publicFolders.has(folder));
   }
 
@@ -74,7 +74,7 @@ export async function saveAsset(folder: string, file: Blob, name: string) {
 
 export async function savePrivateAsset(folder: string, file: Blob, name: string) {
   const objectPath = `${folder}/${crypto.randomUUID()}-${safeName(name)}`;
-  if (url && key) return uploadSupabaseAsset(objectPath, file, false);
+  if (supabaseProjectUrl && key) return uploadSupabaseAsset(objectPath, file, false);
 
   const privateRoot = path.join(process.cwd(), ".data", "private-assets");
   const filePath = safeAssetPath(privateRoot, objectPath);
@@ -84,9 +84,9 @@ export async function savePrivateAsset(folder: string, file: Blob, name: string)
 }
 
 export async function loadAsset(assetUrl: string, origin: string) {
-  if (assetUrl.startsWith("supabase://") && url && key) {
+  if (assetUrl.startsWith("supabase://") && supabaseProjectUrl && key) {
     const objectPath = assetUrl.slice("supabase://".length);
-    const response = await fetch(`${url}/storage/v1/object/${objectPath}`, {
+    const response = await fetch(`${supabaseProjectUrl}/storage/v1/object/${objectPath}`, {
       headers: { Authorization: `Bearer ${key}`, apikey: key },
     });
     if (!response.ok) throw new Error("Could not load source photo.");

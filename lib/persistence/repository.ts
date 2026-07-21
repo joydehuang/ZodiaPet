@@ -5,15 +5,15 @@ import {
   CompanionOwnershipInput,
   MvpUser,
 } from "@/lib/persistence/types";
+import { supabaseProjectUrl, supabaseRestUrl } from "@/lib/supabase/url";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const dataDirectory = path.join(process.cwd(), ".data");
 const usersFile = path.join(dataDirectory, "users.json");
 const companionsFile = path.join(dataDirectory, "companions.json");
 
 export function usesSupabasePersistence() {
-  return Boolean(supabaseUrl && serviceRoleKey);
+  return Boolean(supabaseProjectUrl && serviceRoleKey);
 }
 
 async function readLocalRows<T>(file: string): Promise<T[]> {
@@ -60,7 +60,7 @@ function responseMessage(value: unknown, fallback: string) {
 export async function findOrCreateUser(emailInput: string): Promise<MvpUser> {
   const email = emailInput.trim().toLowerCase();
   if (usesSupabasePersistence()) {
-    const query = `${supabaseUrl}/rest/v1/users?email=eq.${encodeURIComponent(email)}&select=id,email,created_at&limit=1`;
+    const query = supabaseRestUrl(`users?email=eq.${encodeURIComponent(email)}&select=id,email,created_at&limit=1`);
     const lookup = await fetch(query, {
       headers: supabaseHeaders(),
       cache: "no-store",
@@ -71,7 +71,7 @@ export async function findOrCreateUser(emailInput: string): Promise<MvpUser> {
     }
     if (Array.isArray(existing) && existing[0]) return existing[0] as MvpUser;
 
-    const create = await fetch(`${supabaseUrl}/rest/v1/users`, {
+    const create = await fetch(supabaseRestUrl("users"), {
       method: "POST",
       headers: supabaseHeaders("return=representation"),
       body: JSON.stringify({ email }),
@@ -107,7 +107,7 @@ export async function saveCompanionOwnership(
   };
 
   if (usesSupabasePersistence()) {
-    const response = await fetch(`${supabaseUrl}/rest/v1/companions`, {
+    const response = await fetch(supabaseRestUrl("companions"), {
       method: "POST",
       headers: supabaseHeaders("return=representation,resolution=merge-duplicates"),
       body: JSON.stringify(row),
@@ -131,14 +131,14 @@ export async function getLatestCompanionForEmail(emailInput: string) {
   const email = emailInput.trim().toLowerCase();
   if (usesSupabasePersistence()) {
     const userResponse = await fetch(
-      `${supabaseUrl}/rest/v1/users?email=eq.${encodeURIComponent(email)}&select=id&limit=1`,
+      supabaseRestUrl(`users?email=eq.${encodeURIComponent(email)}&select=id&limit=1`),
       { headers: supabaseHeaders(), cache: "no-store" },
     );
     const users = await readJson(userResponse);
     if (!userResponse.ok || !Array.isArray(users) || !users[0]) return null;
     const userId = (users[0] as { id: string }).id;
     const companionResponse = await fetch(
-      `${supabaseUrl}/rest/v1/companions?user_id=eq.${encodeURIComponent(userId)}&select=*&order=created_at.desc&limit=1`,
+      supabaseRestUrl(`companions?user_id=eq.${encodeURIComponent(userId)}&select=*&order=created_at.desc&limit=1`),
       { headers: supabaseHeaders(), cache: "no-store" },
     );
     const companions = await readJson(companionResponse);

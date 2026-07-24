@@ -73,7 +73,7 @@ const sections: LegalSection[] = [
   {
     title: "10. Changes and contact",
     paragraphs: [
-      "We may update this policy as ZodiaPet evolves. We will post the revised version here and update the date above. For privacy questions or requests, contact privacy@zodiapet.com.",
+      "We may update this policy as ZodiaPet evolves. We will post the revised version here and update the date above. For privacy questions or requests, contact joydehuang@gmail.com.",
     ],
   },
 ];

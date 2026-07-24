@@ -74,7 +74,7 @@ const sections: LegalSection[] = [
   {
     title: "11. Changes and contact",
     paragraphs: [
-      "We may update these Terms as the service evolves. Continued use after revised Terms take effect means you accept them. Material changes will be communicated when reasonably practical. Questions about these Terms may be sent to support@zodiapet.com.",
+      "We may update these Terms as the service evolves. Continued use after revised Terms take effect means you accept them. Material changes will be communicated when reasonably practical. Questions about these Terms may be sent to joydehuang@gmail.com.",
     ],
   },
 ];

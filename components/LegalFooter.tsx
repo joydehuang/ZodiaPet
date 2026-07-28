@@ -8,13 +8,19 @@ export function LegalFooter() {
           ZodiaPet
         </Link>
         <p>Made with stardust for magical bonds everywhere.</p>
-        <nav aria-label="Legal" className="flex items-center gap-5">
+        <nav aria-label="Legal and support" className="flex flex-wrap items-center justify-center gap-5">
           <Link className="transition hover:text-brand-gold" href="/privacy">
             Privacy Policy
           </Link>
           <Link className="transition hover:text-brand-gold" href="/terms">
             Terms of Service
           </Link>
+          <a
+            className="transition hover:text-brand-gold"
+            href="mailto:joydehuang@gmail.com"
+          >
+            joydehuang@gmail.com
+          </a>
         </nav>
         <p>© 2026 ZodiaPet</p>
       </div>

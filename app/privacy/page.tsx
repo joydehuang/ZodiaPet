@@ -22,6 +22,7 @@ const sections: LegalSection[] = [
     items: [
       "Create and preserve your companion and its visual identity.",
       "Generate, display, unlock, download, and share your AI Memories.",
+      "Screen generation prompts through Creem's Content Moderation API to prevent prohibited or unsafe AI image generation.",
       "Operate, secure, troubleshoot, and improve ZodiaPet.",
       "Measure limited product activity, manage generation limits, prevent abuse, and respond to support or privacy requests.",
     ],
@@ -29,7 +30,7 @@ const sections: LegalSection[] = [
   {
     title: "3. Photos and AI processing",
     paragraphs: [
-      "When you create an AI Memory, your uploaded photo, companion reference image, appearance description, and selected scene may be sent to the image-generation provider configured for ZodiaPet. Depending on our current infrastructure, that provider may be Volcengine, OpenAI, Hugging Face, or another disclosed replacement provider.",
+      "When you create an AI Memory, the generation prompt is screened by Creem's Content Moderation API before any image model is called. Flagged or denied requests are blocked. If allowed, your uploaded photo, companion reference image, appearance description, and selected scene may be sent to the image-generation provider configured for ZodiaPet. Depending on our current infrastructure, that provider may be Volcengine, OpenAI, Hugging Face, or another disclosed replacement provider.",
       "Only upload a photo that you have the right and permission to use. Do not upload sensitive documents, intimate imagery, or a photo of a person under 13.",
     ],
   },

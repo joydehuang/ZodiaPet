@@ -2,8 +2,8 @@ export const MEMORY_PRODUCTS = {
   socialShare: {
     id: "socialShare",
     title: "Social Share Memory",
-    priceCents: 99,
-    priceLabel: "$0.99",
+    priceCents: 100,
+    priceLabel: "$1.00",
     purpose: "Share your Aria adventure with the people who make your world special.",
     benefits: [
       "No watermark social image",
@@ -11,13 +11,13 @@ export const MEMORY_PRODUCTS = {
       "X compatible format",
       "Share card",
     ],
-    cta: "Share My Adventure $0.99",
+    cta: "Share My Adventure $1.00",
   },
   foreverDownload: {
     id: "foreverDownload",
     title: "Forever Memory Download",
-    priceCents: 199,
-    priceLabel: "$1.99",
+    priceCents: 299,
+    priceLabel: "$2.99",
     purpose: "Keep the first chapter of your companion journey forever.",
     benefits: [
       "HD original image",
@@ -25,7 +25,7 @@ export const MEMORY_PRODUCTS = {
       "Download",
       "Saved forever",
     ],
-    cta: "Keep My Memory $1.99",
+    cta: "Keep My Memory $2.99",
   },
 } as const;
 

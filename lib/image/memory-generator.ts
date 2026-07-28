@@ -4,6 +4,7 @@ import { SceneType } from "@/lib/memory";
 import { petIdentityService, PetDNA } from "@/lib/pet-identity";
 
 export type MemoryGeneratorInput = {
+  memoryId: string;
   userImage: Blob;
   companionReferenceImage: Blob;
   companionDNA: PetDNA;
@@ -37,6 +38,7 @@ export class MemoryGeneratorService {
       scene: input.scene,
       format: input.format || DEFAULT_IMAGE_FORMAT,
       prompt,
+      external_id: `memory_${input.memoryId}`,
       source_image: input.generationSource,
     });
 

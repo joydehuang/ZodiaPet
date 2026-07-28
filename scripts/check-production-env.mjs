@@ -38,6 +38,18 @@ if (!Number.isInteger(limit) || limit <= 0) {
   missing.push("FREE_MEMORY_GENERATION_LIMIT(positive integer)");
 }
 
+if (process.env.MEMORY_PAYMENTS_ENABLED === "true") {
+  for (const name of [
+    "CREEM_API_KEY",
+    "CREEM_WEBHOOK_SECRET",
+    "CREEM_TEST_MODE",
+    "CREEM_SOCIAL_SHARE_PRODUCT_ID",
+    "CREEM_FOREVER_DOWNLOAD_PRODUCT_ID",
+  ]) {
+    if (!process.env[name]?.trim()) missing.push(name);
+  }
+}
+
 if (missing.length) {
   console.error("ZodiaPet production configuration is incomplete:");
   for (const name of [...new Set(missing)]) console.error(`- ${name}`);

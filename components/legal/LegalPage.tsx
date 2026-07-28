@@ -30,7 +30,7 @@ export function LegalPage({
       <article className="memory-panel relative z-10 mx-auto mt-8 max-w-4xl px-6 py-10 sm:px-12 sm:py-14">
         <p className="text-xs font-bold uppercase tracking-[.2em] text-brand-gold">{eyebrow}</p>
         <h1 className="mt-4 font-display text-4xl font-bold sm:text-6xl">{title}</h1>
-        <p className="mt-4 text-sm text-white/40">Last updated: July 21, 2026</p>
+        <p className="mt-4 text-sm text-white/40">Last updated: July 28, 2026</p>
         <p className="mt-8 max-w-3xl text-base leading-8 text-white/65">{introduction}</p>
 
         <div className="mt-12 space-y-10">

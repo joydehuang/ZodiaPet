@@ -72,9 +72,10 @@ export default function MemoryGeneratingClient() {
     startedRun.current = runKey;
 
     async function loadMemory() {
-      const response = await fetch(`/api/memories/${encodeURIComponent(resolvedMemoryId)}`, {
-        cache: "no-store",
-      });
+      const response = await fetch(
+        `/api/memories?id=${encodeURIComponent(resolvedMemoryId)}`,
+        { cache: "no-store" },
+      );
       const value = await readApiResponse(response);
       if (!response.ok) {
         const error = value as { error?: unknown };

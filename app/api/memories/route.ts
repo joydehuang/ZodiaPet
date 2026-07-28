@@ -8,12 +8,41 @@ import {
   petIdentityService,
   PetIdentityError,
 } from "@/lib/pet-identity";
-import { createMemory } from "@/lib/memories/repository";
+import { createMemory, getMemory } from "@/lib/memories/repository";
+import { ensureMemoryPreview } from "@/lib/memories/preview";
 import { saveAsset } from "@/lib/memories/storage";
 import { toPublicAiMemory } from "@/lib/memories/types";
 import { getMemoryQuotaStatus } from "@/lib/memories/quota";
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+
+export async function GET(request: Request) {
+  const id = new URL(request.url).searchParams.get("id")?.trim();
+  if (!id) {
+    return NextResponse.json({ error: "Memory ID is required." }, { status: 400 });
+  }
+
+  const memory = await getMemory(id);
+  if (!memory) {
+    return NextResponse.json({ error: "Memory not found." }, { status: 404 });
+  }
+
+  try {
+    const ready =
+      memory.status === "completed"
+        ? await ensureMemoryPreview(memory, new URL(request.url).origin)
+        : memory;
+    return NextResponse.json(toPublicAiMemory(ready), {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  } catch (error) {
+    console.error("[memory-preview] Could not prepare public preview", error);
+    return NextResponse.json(
+      { error: "The memory preview could not be prepared." },
+      { status: 500 },
+    );
+  }
+}
 
 function validImage(value: FormDataEntryValue | null) {
   return (

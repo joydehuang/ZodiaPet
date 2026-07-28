@@ -36,9 +36,12 @@ const sections: LegalSection[] = [
     title: "5. Acceptable use",
     items: [
       "Do not use ZodiaPet for unlawful, deceptive, abusive, harassing, exploitative, or harmful activity.",
+      "Do not upload, request, create, or share pornography, nudity intended to be sexual, sexually explicit material, fetish content, or any other NSFW content.",
+      "Do not create or attempt to create sexual content involving minors, or content that sexualizes, exploits, grooms, or endangers a minor. Such use is strictly prohibited.",
       "Do not upload content without the necessary rights or consent.",
       "Do not attempt to bypass generation limits, access another person's private Memory, probe security, disrupt the service, or reverse engineer protected systems.",
       "Do not use generated content to impersonate, defame, deceive, or harm a real person.",
+      "Do not bypass, disable, probe, or evade our content moderation and safety controls. We may block requests and suspend access when content is flagged or prohibited.",
     ],
   },
   {
@@ -50,7 +53,7 @@ const sections: LegalSection[] = [
   {
     title: "7. Free and paid features",
     paragraphs: [
-      "Early-access rewards, free generations, prices, and availability may change. If paid features are introduced, the price and included benefits will be shown before purchase. One-time purchases do not create a subscription unless the checkout page expressly says otherwise. Additional payment and refund terms may be presented at checkout.",
+      "Creating a companion is free. Current paid AI Memory options are a $1.00 share-ready Memory and a $2.99 high-resolution download. Prices and included benefits are shown before purchase and may change prospectively. These are one-time purchases and do not create a subscription. Additional payment and refund terms may be presented at checkout.",
     ],
   },
   {
@@ -74,7 +77,7 @@ const sections: LegalSection[] = [
   {
     title: "11. Changes and contact",
     paragraphs: [
-      "We may update these Terms as the service evolves. Continued use after revised Terms take effect means you accept them. Material changes will be communicated when reasonably practical. Questions about these Terms may be sent to support@zodiapet.com.",
+      "We may update these Terms as the service evolves. Continued use after revised Terms take effect means you accept them. Material changes will be communicated when reasonably practical. Questions about these Terms may be sent to joydehuang@gmail.com.",
     ],
   },
 ];

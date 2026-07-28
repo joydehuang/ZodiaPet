@@ -16,6 +16,8 @@ export interface ImageGenerationInput {
   scene: string;
   format: ImageFormat;
   prompt: string;
+  /** Internal generation identifier sent to Creem moderation for auditability. */
+  external_id?: string;
   source_image?: Blob;
 }
 

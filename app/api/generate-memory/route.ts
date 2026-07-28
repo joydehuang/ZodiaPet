@@ -153,6 +153,7 @@ export async function POST(request: Request) {
           ),
         ]);
       const result = await memoryGeneratorService.generate({
+        memoryId,
         userImage: userPhoto,
         companionReferenceImage: petReference,
         companionDNA: identity,

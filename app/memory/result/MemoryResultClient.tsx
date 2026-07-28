@@ -45,7 +45,7 @@ export default function MemoryResultClient() {
     async function load() {
       try {
         const response = await fetch(
-          `/api/memories/${encodeURIComponent(resolvedMemoryId)}`,
+          `/api/memories?id=${encodeURIComponent(resolvedMemoryId)}`,
           { cache: "no-store" },
         );
         const value = await response.json();

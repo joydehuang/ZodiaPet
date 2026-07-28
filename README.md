@@ -87,14 +87,21 @@ validates accepted image formats and size.
 - Set the final custom domain in `NEXT_PUBLIC_SITE_URL`, then redeploy so social
   share metadata, magic-link redirects, `robots.txt`, and `sitemap.xml` use it.
 
-## Payment status
+## Creem payments
 
-Stripe is intentionally disabled for this MVP. The paid product components and
-payment-state fields remain in place. Later, switch to:
+Create two one-time products in Creem matching the prices in `lib/memory.ts`,
+then configure:
 
 ```env
+CREEM_API_KEY=creem_test_your-api-key
+CREEM_WEBHOOK_SECRET=your-webhook-secret
+CREEM_TEST_MODE=true
+CREEM_SOCIAL_SHARE_PRODUCT_ID=prod_your-social-share-product
+CREEM_FOREVER_DOWNLOAD_PRODUCT_ID=prod_your-forever-download-product
 FREE_UNLOCK_MODE=false
 MEMORY_PAYMENTS_ENABLED=true
 ```
 
-only after the Stripe checkout callback is connected and tested.
+Register `/api/webhooks/creem` as the webhook URL and subscribe to
+`checkout.completed`. Test checkout and webhook delivery in Creem test mode
+before setting `CREEM_TEST_MODE=false` with live keys and live product IDs.

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { Check, Download, Share2, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Download, LoaderCircle, Share2, Sparkles } from "lucide-react";
 import { trackMemoryEvent } from "@/lib/analytics/memory-events";
 import {
   MEMORY_PRODUCTS,
@@ -24,6 +24,8 @@ export function MemoryOfferOptions({
   onSelect?: (product: MemoryProductId) => void;
 }) {
   const viewed = useRef(false);
+  const [selected, setSelected] = useState<MemoryProductId | null>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (viewed.current) return;
@@ -35,7 +37,7 @@ export function MemoryOfferOptions({
     });
   }, [companionName, memoryId]);
 
-  function select(product: MemoryProductId) {
+  async function select(product: MemoryProductId) {
     trackMemoryEvent({
       event: "checkout_intent",
       memoryId,
@@ -43,6 +45,28 @@ export function MemoryOfferOptions({
       product,
     });
     onSelect?.(product);
+    if (onSelect) return;
+
+    setSelected(product);
+    setError("");
+    try {
+      const response = await fetch("/api/checkout/creem", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ memoryId, product }),
+      });
+      const value = (await response.json()) as {
+        checkoutUrl?: string;
+        error?: string;
+      };
+      if (!response.ok || !value.checkoutUrl) {
+        throw new Error(value.error || "Could not start checkout.");
+      }
+      window.location.assign(value.checkoutUrl);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not start checkout.");
+      setSelected(null);
+    }
   }
 
   return (
@@ -104,19 +128,29 @@ export function MemoryOfferOptions({
               </ul>
               <button
                 type="button"
-                disabled={!paymentsEnabled || !onSelect}
+                disabled={!paymentsEnabled || selected !== null}
                 data-memory-product={product.id}
                 data-download-url={downloadUrl}
                 data-social-image-url={socialImageUrl}
-                onClick={() => select(productId)}
+                onClick={() => void select(productId)}
                 className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-75`}
               >
-                <Icon size={16} /> {product.cta}
+                {selected === productId ? (
+                  <LoaderCircle className="animate-spin" size={16} />
+                ) : (
+                  <Icon size={16} />
+                )}
+                {selected === productId ? "Opening secure checkout..." : product.cta}
               </button>
             </article>
           );
         },
       )}
+      {error ? (
+        <p className="text-center text-sm text-rose-300 md:col-span-2" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

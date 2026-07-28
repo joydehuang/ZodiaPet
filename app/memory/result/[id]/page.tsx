@@ -56,16 +56,32 @@ export default function ResultPage() {
     let active = true;
     async function load() {
       try {
-        const response = await fetch(`/api/memories/${id}`, {
+        const response = await fetch(`/api/memories?id=${encodeURIComponent(id)}`, {
           cache: "no-store",
         });
         const value = await response.json();
-        if (active && response.ok) {
+        if (!response.ok) {
+          throw new Error(
+            typeof value?.error === "string"
+              ? value.error
+              : `Could not load memory (HTTP ${response.status}).`,
+          );
+        }
+        if (active) {
           setMemory(value);
           if (value.status === "completed") setFailure(null);
         }
-      } catch {
-        // A temporary polling failure should not replace a provider error.
+      } catch (reason) {
+        if (active) {
+          setFailure({
+            code: "memory_load_failed",
+            message:
+              reason instanceof Error
+                ? reason.message
+                : "Could not load this memory.",
+            retryable: true,
+          });
+        }
       }
     }
     load();

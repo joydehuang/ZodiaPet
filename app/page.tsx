@@ -50,6 +50,18 @@ export default function Home() {
             <p className="mt-5 max-w-lg leading-7 text-white/50">
               Turn your favorite moments into fantasy memories with the same companion by your side.
             </p>
+            <div className="mt-6 max-w-lg rounded-2xl border border-brand-gold/20 bg-brand-gold/[.06] p-5">
+              <p className="text-xs font-bold uppercase tracking-[.18em] text-brand-gold">
+                Simple one-time pricing
+              </p>
+              <div className="mt-3 flex flex-col gap-2 text-sm text-white/70 sm:flex-row sm:gap-6">
+                <span>Share-ready Memory <strong className="text-white">$1.00</strong></span>
+                <span>High-resolution download <strong className="text-white">$2.99</strong></span>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-white/40">
+                Preview your generated Memory before choosing a paid option. No subscription.
+              </p>
+            </div>
             <MagicButton href="/discover" className="mt-8">
               Begin Your Story <ArrowRight size={17} />
             </MagicButton>

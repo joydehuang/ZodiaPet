@@ -13,7 +13,7 @@ import {
   PetIdentityError,
 } from "@/lib/pet-identity";
 import { createMemory, getMemory } from "@/lib/memories/repository";
-import { ensureMemoryPreview } from "@/lib/memories/preview";
+import { prepareMemoryForDisplay } from "@/lib/memories/preview";
 import { saveAsset } from "@/lib/memories/storage";
 import { toPublicAiMemory } from "@/lib/memories/types";
 import { getMemoryQuotaStatus } from "@/lib/memories/quota";
@@ -36,10 +36,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    const ready =
-      memory.status === "completed"
-        ? await ensureMemoryPreview(memory, new URL(request.url).origin)
-        : memory;
+    const ready = await prepareMemoryForDisplay(
+      memory,
+      new URL(request.url).origin,
+    );
     return NextResponse.json(toPublicAiMemory(ready), {
       headers: { "Cache-Control": "private, no-store" },
     });

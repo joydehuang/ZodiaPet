@@ -11,7 +11,10 @@ import {
   getMemory,
   updateMemory,
 } from "@/lib/memories/repository";
-import { ensureMemoryPreview } from "@/lib/memories/preview";
+import {
+  ensureMemoryPreview,
+  prepareMemoryForDisplay,
+} from "@/lib/memories/preview";
 import { reserveMemoryGenerationSlot } from "@/lib/memories/quota";
 import { loadAsset, savePrivateAsset } from "@/lib/memories/storage";
 import { toPublicAiMemory } from "@/lib/memories/types";
@@ -84,7 +87,10 @@ export async function POST(request: Request) {
       return NextResponse.json(toPublicAiMemory(ready));
     }
     if (memory.status === "generating") {
-      return NextResponse.json(toPublicAiMemory(memory), { status: 202 });
+      const recovered = await prepareMemoryForDisplay(memory, origin);
+      return NextResponse.json(toPublicAiMemory(recovered), {
+        status: recovered.status === "completed" ? 200 : 202,
+      });
     }
     if (generationLock.waited && memory.status === "failed") {
       // This request was a duplicate of the attempt that just failed. Return

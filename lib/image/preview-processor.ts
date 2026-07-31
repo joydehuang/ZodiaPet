@@ -5,7 +5,7 @@ import {
   ImageFormat,
 } from "@/lib/image/image-formats";
 
-function watermarkSvg(width: number, height: number) {
+function watermarkTileSvg(width: number, height: number) {
   const glyphs: Record<string, string[]> = {
     Z: ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
     O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
@@ -21,40 +21,35 @@ function watermarkSvg(width: number, height: number) {
   };
   const label = "ZODIAPET.COM";
   const scale = Math.max(3, Math.round(width * 0.003));
-  const horizontalGap = Math.round(width * 0.25);
-  const verticalGap = Math.round(height * 0.15);
-  const labels: string[] = [];
+  const tileWidth = Math.max(320, Math.round(width * 0.3));
+  const tileHeight = Math.max(110, Math.round(height * 0.16));
+  const labelWidth = label.split("").reduce((total, character) => {
+    const glyph = glyphs[character];
+    return total + (Math.max(...glyph.map((row) => row.length)) + 1) * scale;
+  }, 0);
 
-  const drawLabel = (x: number, y: number) => {
-    let cursor = x;
-    const blocks: string[] = [];
-    label.split("").forEach((character) => {
-      const glyph = glyphs[character];
-      const glyphWidth = Math.max(...glyph.map((row) => row.length));
-      glyph.forEach((row, rowIndex) => {
-        row.split("").forEach((pixel, columnIndex) => {
-          if (pixel === "1") {
-            blocks.push(
-              `<rect x="${cursor + columnIndex * scale}" y="${y + rowIndex * scale}" width="${scale}" height="${scale}" />`,
-            );
-          }
-        });
+  let cursor = Math.max(10, Math.round((tileWidth - labelWidth) / 2));
+  const y = Math.max(10, Math.round((tileHeight - 7 * scale) / 2));
+  const blocks: string[] = [];
+  label.split("").forEach((character) => {
+    const glyph = glyphs[character];
+    const glyphWidth = Math.max(...glyph.map((row) => row.length));
+    glyph.forEach((row, rowIndex) => {
+      row.split("").forEach((pixel, columnIndex) => {
+        if (pixel === "1") {
+          blocks.push(
+            `<rect x="${cursor + columnIndex * scale}" y="${y + rowIndex * scale}" width="${scale}" height="${scale}" />`,
+          );
+        }
       });
-      cursor += (glyphWidth + 1) * scale;
     });
-    return `<g fill="#ffffff" fill-opacity="0.24">${blocks.join("")}</g>`;
-  };
-
-  for (let y = -height; y < height * 2; y += verticalGap) {
-    for (let x = -width; x < width * 2; x += horizontalGap) {
-      labels.push(drawLabel(x, y));
-    }
-  }
+    cursor += (glyphWidth + 1) * scale;
+  });
 
   return Buffer.from(`
-    <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-      <g transform="rotate(-28 ${width / 2} ${height / 2})">
-        ${labels.join("")}
+    <svg width="${tileWidth}" height="${tileHeight}" xmlns="http://www.w3.org/2000/svg">
+      <g fill="#ffffff" fill-opacity="0.24" transform="rotate(-28 ${tileWidth / 2} ${tileHeight / 2})">
+        ${blocks.join("")}
       </g>
     </svg>
   `);
@@ -121,9 +116,8 @@ export async function createMemoryPreview(
   const preview = await sharp(fitted)
     .composite([
       {
-        input: watermarkSvg(width, height),
-        top: 0,
-        left: 0,
+        input: watermarkTileSvg(width, height),
+        tile: true,
       },
     ])
     .webp({ quality: 90, effort: 5 })

@@ -47,3 +47,22 @@ export async function ensureMemoryPreview(memory: AiMemory, origin: string) {
     result_image_url: previewUrl,
   });
 }
+
+/**
+ * Recovers a serverless generation that finished saving its paid model output
+ * but was interrupted while building the public derivative. No model call is
+ * made: the preview is rebuilt from the already-saved private original.
+ */
+export async function prepareMemoryForDisplay(memory: AiMemory, origin: string) {
+  if (memory.status === "completed") {
+    return ensureMemoryPreview(memory, origin);
+  }
+  if (memory.status === "generating" && memory.hd_image_url) {
+    const ready = await ensureMemoryPreview(memory, origin);
+    return updateMemory(memory.id, {
+      status: "completed",
+      error_message: undefined,
+    });
+  }
+  return memory;
+}

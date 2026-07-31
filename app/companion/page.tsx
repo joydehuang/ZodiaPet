@@ -45,6 +45,7 @@ export default function CompanionPage() {
       const hash = new URLSearchParams(window.location.hash.slice(1));
       const accessToken = hash.get("access_token");
       if (accessToken) {
+        let restored = false;
         try {
           const response = await fetch("/api/auth/restore-companion", {
             headers: { Authorization: `Bearer ${accessToken}` },
@@ -61,11 +62,16 @@ export default function CompanionPage() {
             saveCompanion(current);
             saveGuestCompanionSnapshot(current);
             isSaved = true;
+            restored = true;
           }
         } catch {
           // Keep the device-local companion if a used or expired link cannot be restored.
         } finally {
-          window.history.replaceState({}, "", "/companion");
+          if (!restored) window.history.replaceState({}, "", "/companion");
+        }
+        if (restored) {
+          window.location.replace("/profile");
+          return;
         }
       }
 

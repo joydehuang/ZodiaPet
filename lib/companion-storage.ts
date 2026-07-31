@@ -145,7 +145,10 @@ export function hasCompanionEmailBinding(companionId: string) {
 export function saveCompanion(companion: GeneratedCompanion): SavedCompanion {
   const userId = getOrCreateMvpUserId();
   const existing = getSavedCompanion();
-  if (existing?.companion.id === companion.id) {
+  if (
+    existing?.companion.id === companion.id &&
+    existing.user.id === userId
+  ) {
     sessionStorage.removeItem(PENDING_KEY);
     return existing;
   }

@@ -14,6 +14,7 @@ import { Navbar } from "@/components/Navbar";
 import {
   getGuestCompanionSnapshot,
   getOrCreateMvpUserId,
+  getPendingCompanion,
   getSavedCompanion,
 } from "@/lib/companion-storage";
 import type { PublicAiMemory } from "@/lib/memories/types";
@@ -51,11 +52,44 @@ export default function ProfilePage() {
   useEffect(() => {
     let active = true;
     const saved = getSavedCompanion();
+    const pending = getPendingCompanion();
     const guest = getGuestCompanionSnapshot();
-    const companionIds = [saved?.companion.id, guest?.companion_id].filter(
+    const companionIds = [
+      saved?.companion.id,
+      pending?.id,
+      guest?.companion_id,
+    ].filter(
       (id, index, all): id is string =>
         Boolean(id) && all.indexOf(id) === index,
     );
+    const localCompanion = saved?.companion || pending;
+    const localCompanions: ProfileCompanion[] = localCompanion
+      ? [
+          {
+            id: localCompanion.id,
+            name: localCompanion.name,
+            type: localCompanion.species,
+            image_url: localCompanion.image,
+            zodiac: localCompanion.zodiac,
+            birthday: localCompanion.birthDate || null,
+            created_at: localCompanion.created_at,
+            status: "Your First Companion",
+          },
+        ]
+      : guest
+        ? [
+            {
+              id: guest.companion_id,
+              name: guest.companion_name,
+              type: "Celestial Dragon",
+              image_url: guest.image_reference,
+              zodiac: guest.zodiac,
+              birthday: null,
+              created_at: guest.created_at,
+              status: "Your First Companion",
+            },
+          ]
+        : [];
     fetch("/api/profile", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -70,7 +104,14 @@ export default function ProfilePage() {
           throw new Error(value.error || "Your universe could not be opened.");
         }
         if (active) {
-          const next = value as ProfileData;
+          const serverProfile = value as ProfileData;
+          const companions = [...serverProfile.companions];
+          localCompanions.forEach((localCompanion) => {
+            if (!companions.some((item) => item.id === localCompanion.id)) {
+              companions.push(localCompanion);
+            }
+          });
+          const next = { ...serverProfile, companions };
           setProfile(next);
           setFeaturedId((current) => current || next.companions[0]?.id || "");
         }

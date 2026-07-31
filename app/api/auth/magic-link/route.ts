@@ -25,6 +25,30 @@ function validText(value: unknown, maxLength = 120): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= maxLength;
 }
 
+function publicOrigin(request: Request) {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) {
+    try {
+      const url = new URL(configured);
+      if (
+        url.protocol === "https:" &&
+        url.hostname !== "localhost" &&
+        url.hostname !== "127.0.0.1"
+      ) {
+        return url.origin;
+      }
+    } catch {
+      // Fall through to the public request host.
+    }
+  }
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (forwardedHost) {
+    return `${forwardedProto === "http" ? "http" : "https"}://${forwardedHost}`;
+  }
+  return new URL(request.url).origin;
+}
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as RequestBody;
@@ -58,7 +82,7 @@ export async function POST(request: Request) {
     });
     await transferCompanionMemoriesToOwner(user.id, companion.id);
 
-    const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+    const origin = publicOrigin(request);
     let emailSent = false;
     try {
       const returnUrl = await createCompanionMagicLink(

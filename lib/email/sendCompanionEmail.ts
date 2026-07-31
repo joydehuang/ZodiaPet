@@ -24,9 +24,22 @@ export async function sendCompanionEmail({
   const from =
     process.env.EMAIL_FROM?.trim() ||
     "ZodiaPet <support@zodiapet.com>";
-  const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://zodiapet.com"
-  ).replace(/\/$/, "");
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const siteUrl = (() => {
+    try {
+      const url = new URL(configuredSiteUrl || "");
+      if (
+        url.protocol === "https:" &&
+        url.hostname !== "localhost" &&
+        url.hostname !== "127.0.0.1"
+      ) {
+        return url.origin;
+      }
+    } catch {
+      // Use the production domain when configuration is missing or local-only.
+    }
+    return "https://www.zodiapet.com";
+  })();
 
   if (!apiKey) {
     throw new Error("RESEND_API_KEY is not configured.");

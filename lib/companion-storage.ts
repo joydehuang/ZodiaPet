@@ -90,6 +90,10 @@ export function saveGuestCompanionSnapshot(
   return snapshot;
 }
 
+export function setMvpUserId(userId: string) {
+  if (storageAvailable()) localStorage.setItem(USER_KEY, userId);
+}
+
 export function saveCompanionEmailInterest(
   companionId: string,
   email: string,

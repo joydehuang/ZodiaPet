@@ -3,9 +3,53 @@ import { supabaseProjectUrl } from "@/lib/supabase/url";
 const publicKey =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 export function magicLinkConfigured() {
   return Boolean(supabaseProjectUrl && publicKey);
+}
+
+export async function createCompanionMagicLink(
+  email: string,
+  redirectTo: string,
+) {
+  if (!supabaseProjectUrl || !serviceRoleKey) {
+    throw new Error("Supabase admin auth is not configured.");
+  }
+  const response = await fetch(
+    `${supabaseProjectUrl}/auth/v1/admin/generate_link`,
+    {
+      method: "POST",
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        type: "magiclink",
+        email,
+        redirect_to: redirectTo,
+        data: { source: "zodiapet-companion-save" },
+      }),
+      cache: "no-store",
+    },
+  );
+  const payload = (await response.json().catch(() => null)) as
+    | {
+        action_link?: string;
+        properties?: { action_link?: string };
+        msg?: string;
+        message?: string;
+      }
+    | null;
+  if (!response.ok) {
+    throw new Error(
+      payload?.msg || payload?.message || "Could not create the return link.",
+    );
+  }
+  const actionLink = payload?.action_link || payload?.properties?.action_link;
+  if (!actionLink) throw new Error("Supabase returned an empty return link.");
+  return actionLink;
 }
 
 export async function sendCompanionMagicLink(email: string, redirectTo: string) {

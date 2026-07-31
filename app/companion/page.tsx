@@ -15,6 +15,7 @@ import {
   saveCompanion,
   saveCompanionEmailInterest,
   saveGuestCompanionSnapshot,
+  setMvpUserId,
 } from "@/lib/companion-storage";
 
 type RestoredOwnership = {
@@ -52,9 +53,11 @@ export default function CompanionPage() {
           const payload = (await response.json()) as {
             companion?: RestoredOwnership;
             email?: string;
+            userId?: string;
           };
           if (response.ok && payload.companion) {
             current = restoreAriaCompanion(payload.companion);
+            if (payload.userId) setMvpUserId(payload.userId);
             saveCompanion(current);
             saveGuestCompanionSnapshot(current);
             isSaved = true;

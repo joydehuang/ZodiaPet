@@ -64,6 +64,34 @@ export async function createMemory(
   return memory;
 }
 
+export async function transferCompanionMemoriesToOwner(
+  userId: string,
+  petId: string,
+) {
+  if (supabaseProjectUrl && key) {
+    const response = await fetch(
+      supabaseRestUrl(`ai_memories?pet_id=eq.${encodeURIComponent(petId)}`),
+      {
+        method: "PATCH",
+        headers: headers("return=minimal"),
+        body: JSON.stringify({ user_id: userId }),
+      },
+    );
+    if (!response.ok) await responseRows(response);
+    return;
+  }
+
+  const rows = await localRows();
+  let changed = false;
+  rows.forEach((memory, index) => {
+    if (memory.pet_id === petId && memory.user_id !== userId) {
+      rows[index] = { ...memory, user_id: userId };
+      changed = true;
+    }
+  });
+  if (changed) await saveLocal(rows);
+}
+
 export async function getMemory(id: string) {
   if (supabaseProjectUrl && key) {
     const response = await fetch(

@@ -19,5 +19,9 @@ export async function GET(request: Request) {
   if (!companion) {
     return NextResponse.json({ error: "No saved companion was found." }, { status: 404 });
   }
-  return NextResponse.json({ companion, email: user.email });
+  return NextResponse.json({
+    companion,
+    email: user.email,
+    userId: companion.user_id,
+  });
 }

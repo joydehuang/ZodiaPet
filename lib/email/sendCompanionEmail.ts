@@ -2,6 +2,7 @@ type CompanionEmailInput = {
   to: string;
   petName: string;
   petImageUrl: string;
+  returnUrl?: string;
 };
 
 function escapeHtml(value: string) {
@@ -17,6 +18,7 @@ export async function sendCompanionEmail({
   to,
   petName,
   petImageUrl,
+  returnUrl,
 }: CompanionEmailInput) {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const from =
@@ -32,6 +34,7 @@ export async function sendCompanionEmail({
 
   const safePetName = escapeHtml(petName);
   const safePetImageUrl = escapeHtml(petImageUrl);
+  const safeReturnUrl = escapeHtml(returnUrl || siteUrl);
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -60,7 +63,7 @@ export async function sendCompanionEmail({
             <p style="margin:0 0 24px;color:#c9c5db;line-height:1.7">Your companion <strong style="color:#ffffff">${safePetName}</strong> has been created.</p>
             <img src="${safePetImageUrl}" alt="${safePetName}" width="360" style="display:block;width:100%;max-width:360px;height:auto;margin:0 auto 24px;border-radius:20px" />
             <p style="margin:0;color:#c9c5db;line-height:1.7">Keep this email safe.<br />You can return anytime to continue your adventure.</p>
-            <a href="${siteUrl}" style="display:inline-block;margin-top:28px;border-radius:999px;background:#f6cf6a;padding:14px 24px;color:#111633;font-weight:700;text-decoration:none">Continue Your Adventure</a>
+            <a href="${safeReturnUrl}" style="display:inline-block;margin-top:28px;border-radius:999px;background:#f6cf6a;padding:14px 24px;color:#111633;font-weight:700;text-decoration:none">Open My Universe</a>
             <p style="margin:28px 0 0;color:#77738f;font-size:12px">zodiapet.com</p>
           </div>
         </div>

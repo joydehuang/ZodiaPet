@@ -5,6 +5,8 @@ import {
   usesSupabasePersistence,
 } from "@/lib/persistence/repository";
 import { sendCompanionEmail } from "@/lib/email/sendCompanionEmail";
+import { createCompanionMagicLink } from "@/lib/persistence/magic-link";
+import { transferCompanionMemoriesToOwner } from "@/lib/memories/repository";
 
 type RequestBody = {
   email?: unknown;
@@ -54,14 +56,20 @@ export async function POST(request: Request) {
       zodiac: companion.zodiac,
       reference_image: referenceImage,
     });
+    await transferCompanionMemoriesToOwner(user.id, companion.id);
 
     const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
     let emailSent = false;
     try {
+      const returnUrl = await createCompanionMagicLink(
+        email,
+        new URL("/companion?magic=return", origin).toString(),
+      );
       await sendCompanionEmail({
         to: email,
         petName: companion.name,
         petImageUrl: new URL(referenceImage, origin).toString(),
+        returnUrl,
       });
       emailSent = true;
     } catch (emailError) {

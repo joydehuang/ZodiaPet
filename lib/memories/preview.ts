@@ -13,7 +13,7 @@ import { AiMemory } from "@/lib/memories/types";
  * invokes an image model and can safely be retried without generation cost.
  */
 export async function ensureMemoryPreview(memory: AiMemory, origin: string) {
-  if (memory.preview_image_url?.includes(`${memory.id}-preview-v2.webp`)) {
+  if (memory.preview_image_url?.includes(`${memory.id}-preview-v3.webp`)) {
     return memory;
   }
 
@@ -37,7 +37,7 @@ export async function ensureMemoryPreview(memory: AiMemory, origin: string) {
   const previewUrl = await saveAsset(
     "memory-previews",
     preview,
-    `${memory.id}-preview-v2.webp`,
+    `${memory.id}-preview-v3.webp`,
   );
 
   return updateMemory(memory.id, {

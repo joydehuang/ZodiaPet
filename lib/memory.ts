@@ -157,3 +157,10 @@ export const SCENES = {
 } as const;
 
 export type SceneType = keyof typeof SCENES;
+
+export function getSceneGenerationPrompt(
+  scene: SceneType,
+  companionName: string,
+) {
+  return SCENES[scene].generationPrompt.replace(/\bAria\b/g, companionName);
+}

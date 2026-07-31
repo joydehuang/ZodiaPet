@@ -17,6 +17,7 @@ import type { PublicAiMemory } from "@/lib/memories/types";
 import { SCENES } from "@/lib/memory";
 import { SocialDownloadGate } from "@/components/memory/SocialDownloadGate";
 import { SocialShare } from "@/components/SocialShare";
+import { VideoGenerationJourney } from "@/components/memory/VideoGenerationJourney";
 
 function dateLabel(value: string) {
   return new Intl.DateTimeFormat("en", {
@@ -54,7 +55,42 @@ export default function MemoryDetailPage() {
   }, [params.id]);
 
   const video = memory?.media_type === "video";
+  const videoBusy =
+    video &&
+    (memory?.video_status === "queued" || memory?.video_status === "running");
   const imageUrl = memory?.result_image_url || memory?.preview_image_url;
+
+  useEffect(() => {
+    if (!videoBusy) return;
+    let active = true;
+    const poll = async () => {
+      try {
+        const response = await fetch(
+          `/api/profile/memories/${encodeURIComponent(params.id)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId: getOrCreateMvpUserId() }),
+            cache: "no-store",
+          },
+        );
+        const value = await response.json();
+        if (!response.ok) throw new Error(value.error || "Memory not found.");
+        if (active) {
+          setMemory(value as PublicAiMemory);
+          setError("");
+        }
+      } catch {
+        // Keep the current magical stage visible through a transient poll error.
+        // The next five-second poll will try again.
+      }
+    };
+    const timer = window.setInterval(() => void poll(), 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [params.id, videoBusy]);
 
   return (
     <main className="fantasy-world min-h-screen pb-24">
@@ -118,15 +154,12 @@ export default function MemoryDetailPage() {
                   className="mx-auto max-h-[760px] w-full rounded-[1.6rem] bg-black"
                 />
               ) : video ? (
-                <div className="grid aspect-video place-items-center rounded-[1.6rem] bg-[radial-gradient(circle_at_50%_50%,rgba(139,92,246,.18),transparent_55%)] text-center">
-                  <div>
-                    <LoaderCircle className="mx-auto animate-spin text-violet-200/55" size={36} />
-                    <p className="mt-4 text-xs font-bold uppercase tracking-[.17em] text-white/35">
-                      {memory.video_status === "failed"
-                        ? "Video needs another try"
-                        : "Creating your five-second video"}
-                    </p>
-                  </div>
+                <div className="grid min-h-[520px] place-items-center rounded-[1.6rem] bg-[radial-gradient(circle_at_50%_50%,rgba(139,92,246,.18),transparent_55%)] py-10 text-center">
+                  <VideoGenerationJourney
+                    status={memory.video_status}
+                    companionName={memory.pet_name}
+                    compact
+                  />
                 </div>
               ) : imageUrl ? (
                 <div className="relative">

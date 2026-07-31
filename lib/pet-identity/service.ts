@@ -4,7 +4,11 @@ import {
   getImageFormat,
   ImageFormat,
 } from "@/lib/image/image-formats";
-import { SCENES, SceneType } from "@/lib/memory";
+import {
+  getSceneGenerationPrompt,
+  SCENES,
+  SceneType,
+} from "@/lib/memory";
 import { loadAsset, saveAsset } from "@/lib/memories/storage";
 import {
   createPetIdentity,
@@ -184,7 +188,7 @@ export class PetIdentityService {
         : "",
       "IDENTITY PRESERVATION IS NON-NEGOTIABLE: keep the pet species, proportions, face shape, eye color, scale colors, markings, features, wings, tail, and accessories shown in the reference. Identity preservation does not mean copying the reference pose or silhouette; articulate the same character naturally for the requested action and viewpoint. Do not redesign, recolor, replace, age, mutate, or add/remove anatomical features or accessories.",
       `SELECTED MEMORY SCENE: ${sceneConfig.name}.`,
-      `REQUIRED ENVIRONMENT: ${sceneConfig.generationPrompt}`,
+      `REQUIRED ENVIRONMENT: ${getSceneGenerationPrompt(scene, identity.name)}`,
       "MEMORY SCENE LOCK: Use one coherent location only. Preserve the selected scene's specific environment, landmarks, lighting, and mood, but keep all of them inside the same camera view. Do not add a second location or replace the scene with a generic galaxy, cosmic void, nebula, zodiac backdrop, studio portrait background, or abstract elemental background.",
       `OUTPUT FORMAT: social media portrait composition, ${outputFormat.ratio} vertical portrait framing, designed for a ${outputFormat.width}x${outputFormat.height} Instagram feed image.`,
       "COMPOSITION PRIORITY: approximately 55% human-and-Aria interaction, 30% fantasy environment, and 15% subtle magical atmosphere. The person and Aria are clear main subjects but may move off-center for a stronger cinematic composition. Show a visible emotional connection through action, gaze, or movement.",

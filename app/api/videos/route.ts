@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { moderateImagePrompt } from "@/lib/creem-moderation";
-import { SCENES } from "@/lib/memory";
+import { getSceneGenerationPrompt, SCENES } from "@/lib/memory";
 import { getMemory, updateMemory } from "@/lib/memories/repository";
 import { loadAsset, saveAsset } from "@/lib/memories/storage";
 import { toPublicAiMemory } from "@/lib/memories/types";
@@ -21,7 +21,7 @@ function videoPrompt(memory: {
   const scene = SCENES[memory.scene];
   return [
     `Animate this exact magical memory of the person and ${memory.pet_name}.`,
-    `Scene: ${scene.name}. ${scene.generationPrompt}`,
+    `Scene: ${scene.name}. ${getSceneGenerationPrompt(memory.scene, memory.pet_name)}`,
     "Preserve the person's face and the companion's exact identity, colors, markings, wings, necklace, and proportions from the first frame.",
     "Use gentle natural character motion, breathing, blinking, cloth and hair movement, atmospheric particles, and a slow cinematic camera move.",
     "Keep one person and one companion only. Do not add, remove, duplicate, transform, or replace characters.",

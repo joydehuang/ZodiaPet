@@ -4,10 +4,7 @@ import {
   saveCompanionOwnership,
   usesSupabasePersistence,
 } from "@/lib/persistence/repository";
-import {
-  magicLinkConfigured,
-  sendCompanionMagicLink,
-} from "@/lib/persistence/magic-link";
+import { sendCompanionEmail } from "@/lib/email/sendCompanionEmail";
 
 type RequestBody = {
   email?: unknown;
@@ -46,26 +43,39 @@ export async function POST(request: Request) {
     }
 
     const user = await findOrCreateUser(email);
+    const referenceImage =
+      validText(companion.reference_image, 500) && companion.reference_image.startsWith("/")
+        ? companion.reference_image
+        : "/pets/aria/aria-transparent.png";
     await saveCompanionOwnership(user.id, {
       id: companion.id,
       name: companion.name,
       form: companion.form,
       zodiac: companion.zodiac,
-      reference_image:
-        validText(companion.reference_image, 500) && companion.reference_image.startsWith("/")
-          ? companion.reference_image
-          : "/pets/aria/aria-transparent.png",
+      reference_image: referenceImage,
     });
 
     const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
-    const redirectTo = new URL("/companion?magic=return", origin).toString();
-    const magicLink = await sendCompanionMagicLink(email, redirectTo);
+    let emailSent = false;
+    try {
+      await sendCompanionEmail({
+        to: email,
+        petName: companion.name,
+        petImageUrl: new URL(referenceImage, origin).toString(),
+      });
+      emailSent = true;
+    } catch (emailError) {
+      console.error("[companion-email] Welcome email could not be sent", {
+        companionId: companion.id,
+        error:
+          emailError instanceof Error ? emailError.message : "Unknown email error",
+      });
+    }
 
     return NextResponse.json({
       ok: true,
-      magicLinkSent: magicLink.sent,
+      emailSent,
       localOnly: !usesSupabasePersistence(),
-      authConfigured: magicLinkConfigured(),
     });
   } catch (error) {
     return NextResponse.json(
@@ -73,7 +83,7 @@ export async function POST(request: Request) {
         error:
           error instanceof Error
             ? error.message
-            : "The magic link could not be sent. Please try again.",
+            : "Your companion could not be saved. Please try again.",
       },
       { status: 500 },
     );

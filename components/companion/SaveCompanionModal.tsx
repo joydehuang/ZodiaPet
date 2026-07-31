@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Mail, Sparkles, X } from "lucide-react";
+import { Check, LoaderCircle, Mail, Sparkles, X } from "lucide-react";
 
 export function SaveCompanionModal({
   companionName,
@@ -13,10 +13,13 @@ export function SaveCompanionModal({
   companionName: string;
   open: boolean;
   onClose: () => void;
-  onEmailCaptured: (email: string) => void;
+  onEmailCaptured: (email: string) => Promise<{ emailSent: boolean }>;
 }) {
   const [email, setEmail] = useState("");
   const [emailCaptured, setEmailCaptured] = useState(false);
+  const [emailDelivered, setEmailDelivered] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!open) return;
@@ -31,13 +34,29 @@ export function SaveCompanionModal({
     if (!open) {
       setEmail("");
       setEmailCaptured(false);
+      setEmailDelivered(false);
+      setSubmitting(false);
+      setError("");
     }
   }, [open]);
 
-  function submitEmail(event: FormEvent<HTMLFormElement>) {
+  async function submitEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onEmailCaptured(email);
-    setEmailCaptured(true);
+    setSubmitting(true);
+    setError("");
+    try {
+      const result = await onEmailCaptured(email);
+      setEmailDelivered(result.emailSent);
+      setEmailCaptured(true);
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "The magic link could not be sent. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -93,13 +112,15 @@ export function SaveCompanionModal({
                 <div className="mt-4">
                   <Check className="mx-auto text-emerald-300" size={22} />
                   <p className="mt-2 text-sm leading-6 text-white/55">
-                    Thanks! We&apos;ll let you know when access-anywhere is ready.
+                    {emailDelivered
+                      ? `Check your inbox. We sent ${companionName}'s welcome email.`
+                      : `${companionName} is safely saved. We could not send the welcome email this time.`}
                   </p>
                 </div>
               ) : (
                 <form onSubmit={submitEmail} className="mt-4">
                   <p className="text-sm leading-6 text-white/42">
-                    Email access is coming soon. Leave your email if you want an update.
+                    Enter your email and we&apos;ll send your companion&apos;s welcome message.
                   </p>
                   <label className="mt-4 flex items-center gap-3 rounded-2xl border border-white/12 bg-white/[.055] px-4 focus-within:border-brand-gold/40 focus-within:ring-2 focus-within:ring-brand-gold/10">
                     <Mail size={18} className="shrink-0 text-brand-gold/70" />
@@ -114,10 +135,26 @@ export function SaveCompanionModal({
                       className="h-14 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/25"
                     />
                   </label>
-                  <button type="submit" className="magic-button mt-4 h-12 w-full">
-                    <Sparkles size={16} /> Keep Me Updated
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="magic-button mt-4 h-12 w-full disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {submitting ? (
+                      <LoaderCircle className="animate-spin" size={16} />
+                    ) : (
+                      <Sparkles size={16} />
+                    )}
+                    {submitting ? "Sending Welcome Email..." : "Email My Companion"}
                   </button>
-                  <p className="mt-3 text-xs text-white/28">Optional · no account required</p>
+                  {error ? (
+                    <p className="mt-3 text-sm text-rose-300" role="alert">
+                      {error}
+                    </p>
+                  ) : null}
+                  <p className="mt-3 text-xs text-white/28">
+                    Your companion remains safely saved even if email delivery fails.
+                  </p>
                 </form>
               )}
             </div>

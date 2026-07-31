@@ -6,16 +6,48 @@ import {
 } from "@/lib/image/image-formats";
 
 function watermarkSvg(width: number, height: number) {
-  const fontSize = Math.max(24, Math.round(width * 0.025));
+  const glyphs: Record<string, string[]> = {
+    Z: ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
+    O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+    D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+    I: ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
+    A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+    P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+    E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+    T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+    C: ["01111", "10000", "10000", "10000", "10000", "10000", "01111"],
+    M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+    ".": ["0", "0", "0", "0", "0", "1", "1"],
+  };
+  const label = "ZODIAPET.COM";
+  const scale = Math.max(3, Math.round(width * 0.003));
   const horizontalGap = Math.round(width * 0.25);
   const verticalGap = Math.round(height * 0.15);
   const labels: string[] = [];
 
+  const drawLabel = (x: number, y: number) => {
+    let cursor = x;
+    const blocks: string[] = [];
+    label.split("").forEach((character) => {
+      const glyph = glyphs[character];
+      const glyphWidth = Math.max(...glyph.map((row) => row.length));
+      glyph.forEach((row, rowIndex) => {
+        row.split("").forEach((pixel, columnIndex) => {
+          if (pixel === "1") {
+            blocks.push(
+              `<rect x="${cursor + columnIndex * scale}" y="${y + rowIndex * scale}" width="${scale}" height="${scale}" />`,
+            );
+          }
+        });
+      });
+      cursor += (glyphWidth + 1) * scale;
+    });
+    return `<g fill="#ffffff" fill-opacity="0.24">${blocks.join("")}</g>`;
+  };
+
   for (let y = -height; y < height * 2; y += verticalGap) {
     for (let x = -width; x < width * 2; x += horizontalGap) {
-      labels.push(
-        `<text x="${x}" y="${y}" font-family="Arial, sans-serif" font-size="${fontSize}" font-weight="700" letter-spacing="2" fill="#ffffff" fill-opacity="0.24">zodiapet.com</text>`,
-      );
+      labels.push(drawLabel(x, y));
     }
   }
 

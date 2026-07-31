@@ -99,9 +99,33 @@ export default function CompanionPage() {
     setSaveModalOpen(true);
   }
 
-  function handleEmailCaptured(email: string) {
-    if (!companion) return;
+  async function handleEmailCaptured(email: string) {
+    if (!companion) throw new Error("Your companion could not be found.");
     saveCompanionEmailInterest(companion.id, email);
+    const response = await fetch("/api/auth/magic-link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email,
+        companion: {
+          id: companion.id,
+          name: companion.name,
+          form: companion.formName,
+          zodiac: companion.zodiac,
+          reference_image: "/pets/aria/aria-transparent.png",
+        },
+      }),
+    });
+    const result = (await response.json()) as {
+      error?: string;
+      emailSent?: boolean;
+    };
+    if (!response.ok) {
+      throw new Error(
+        result.error || "The magic link could not be sent. Please try again.",
+      );
+    }
+    return { emailSent: Boolean(result.emailSent) };
   }
 
   return (

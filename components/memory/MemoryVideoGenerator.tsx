@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Film, LoaderCircle, Play, RefreshCw } from "lucide-react";
+import { Download, Film, RefreshCw, Sparkles } from "lucide-react";
 import type { PublicAiMemory } from "@/lib/memories/types";
 import { SocialDownloadGate } from "@/components/memory/SocialDownloadGate";
+import { SocialShare } from "@/components/SocialShare";
+import { VideoGenerationJourney } from "@/components/memory/VideoGenerationJourney";
 
 type VideoState = Pick<
   PublicAiMemory,
@@ -80,23 +82,22 @@ export function MemoryVideoGenerator({
 
   return (
     <section className="memory-panel mx-auto mt-8 max-w-4xl p-7 text-center sm:p-9">
-      <Film className="mx-auto text-violet-200" size={28} />
-      <h2 className="mt-4 font-display text-3xl font-bold">
-        Bring This Memory to Life
-      </h2>
-      <p className="mx-auto mt-3 max-w-lg leading-7 text-white/48">
-        Turn this moment with {companionName} into a five-second cinematic video.
-      </p>
-
       {video.video_status === "succeeded" && video.video_url ? (
-        <div className="mt-7">
+        <div>
+          <Sparkles className="mx-auto text-brand-gold" size={28} />
+          <h2 className="mt-4 font-display text-3xl font-bold">
+            Your Magical Video Is Ready ✨
+          </h2>
+          <p className="mx-auto mt-3 max-w-lg leading-7 text-white/48">
+            Your memory with {companionName} has come to life.
+          </p>
           <video
             src={video.video_url}
             controls
             playsInline
-            className="mx-auto max-h-[720px] w-full max-w-2xl rounded-2xl bg-black"
+            className="mx-auto mt-7 max-h-[720px] w-full max-w-2xl rounded-2xl bg-black"
           />
-          <div className="mt-5 flex justify-center">
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
             {freeUnlockMode ? (
               <SocialDownloadGate
                 memoryId={memoryId}
@@ -111,33 +112,59 @@ export function MemoryVideoGenerator({
                 href={`/api/video-download?memoryId=${encodeURIComponent(memoryId)}`}
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-brand-gold px-6 text-sm font-bold text-brand-cosmic"
               >
-                <Play size={15} /> Download Video
+                <Download size={15} /> Download Video
               </a>
             )}
+            <SocialShare
+              title={`${companionName}'s magical video memory`}
+              text={`My magical memory with ${companionName} has come to life. ✨`}
+              url={`/memory/${encodeURIComponent(memoryId)}`}
+              memoryId={memoryId}
+              companionName={companionName}
+              includeVideoChannels
+              label="Share Your Memory"
+              className="h-11 px-6 text-sm"
+            />
           </div>
         </div>
+      ) : busy ? (
+        <VideoGenerationJourney
+          status={video.video_status}
+          companionName={companionName}
+        />
       ) : (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void generate()}
-          className="magic-button mt-7 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {busy ? (
-            <LoaderCircle className="animate-spin" size={17} />
-          ) : video.video_status === "failed" ? (
-            <RefreshCw size={17} />
+        <>
+          {video.video_status === "failed" ? (
+            <VideoGenerationJourney
+              status="failed"
+              companionName={companionName}
+            />
           ) : (
-            <Film size={17} />
+            <>
+              <Film className="mx-auto text-violet-200" size={28} />
+              <h2 className="mt-4 font-display text-3xl font-bold">
+                Bring This Memory to Life
+              </h2>
+              <p className="mx-auto mt-3 max-w-lg leading-7 text-white/48">
+                Turn this moment with {companionName} into a five-second cinematic video.
+              </p>
+            </>
           )}
-          {busy
-            ? video.video_status === "queued"
-              ? "Waiting for the video studio..."
-              : "Animating your memory..."
-            : video.video_status === "failed"
-              ? "Try Video Again"
+          <button
+            type="button"
+            onClick={() => void generate()}
+            className="magic-button mt-7"
+          >
+            {video.video_status === "failed" ? (
+              <RefreshCw size={17} />
+            ) : (
+              <Film size={17} />
+            )}
+            {video.video_status === "failed"
+              ? "Create Video Again"
               : "Generate Memory Video"}
-        </button>
+          </button>
+        </>
       )}
       {(error || video.video_error_message) && video.video_status !== "succeeded" ? (
         <p className="mt-4 text-sm text-rose-300" role="alert">

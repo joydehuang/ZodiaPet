@@ -13,7 +13,7 @@ alter table public.ai_memories
 
 alter table public.ai_memories
   add constraint ai_memories_purchase_option_check
-  check (purchase_option in ('socialShare', 'foreverDownload'));
+  check (purchase_option in ('socialShare', 'foreverDownload', 'videoDownload', 'videoSocialShare'));
 
 alter table public.ai_memories
   drop constraint if exists ai_memories_unlock_method_check;

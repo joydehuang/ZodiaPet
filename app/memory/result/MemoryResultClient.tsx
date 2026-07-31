@@ -77,8 +77,8 @@ export default function MemoryResultClient() {
     <main className="fantasy-world min-h-screen pb-24">
       <nav className="relative z-20 mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
         <Logo />
-        <Link href="/memories" className="text-xs font-bold uppercase tracking-[.18em] text-brand-gold/65">
-          My Memories
+        <Link href="/profile" className="text-xs font-bold uppercase tracking-[.18em] text-brand-gold/65">
+          My Universe
         </Link>
       </nav>
 
@@ -91,6 +91,7 @@ export default function MemoryResultClient() {
               downloadUrl={`/api/memories/${encodeURIComponent(memory.id)}/download`}
               companionName={memory.pet_name}
               scene={memory.scene}
+              mediaType={memory.media_type}
               formName={ariaForm?.formName}
               formSymbol={ariaForm?.symbol}
               zodiac={zodiac}
@@ -98,6 +99,12 @@ export default function MemoryResultClient() {
               hdUnlocked={memory.hd_unlocked}
               paymentsEnabled={memory.payments_enabled}
               freeUnlockMode={memory.free_unlock_mode}
+              video={{
+                video_status: memory.video_status,
+                video_url: memory.video_url,
+                video_error_message: memory.video_error_message,
+                video_unlocked: memory.video_unlocked,
+              }}
             />
           </>
         ) : error ? (

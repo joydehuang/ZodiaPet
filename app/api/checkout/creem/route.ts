@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { creemApiUrl, creemProductId, isMemoryProduct } from "@/lib/creem";
 import { getMemory, updateMemory } from "@/lib/memories/repository";
 import { memoryPaymentsEnabled } from "@/lib/memories/access";
+import { isImageProduct, isVideoProduct } from "@/lib/memory";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,7 @@ export async function POST(request: Request) {
   }
 
   const product = input.product;
+  const expectedMediaType = isVideoProduct(product) ? "video" : "photo";
   const productId = creemProductId(product);
   if (!productId) {
     return NextResponse.json(
@@ -45,7 +47,19 @@ export async function POST(request: Request) {
   if (!memory || memory.status !== "completed") {
     return NextResponse.json({ error: "Memory not found." }, { status: 404 });
   }
-  if (memory.payment_status === "paid") {
+  if (
+    (memory.media_type || "photo") === "photo" &&
+    expectedMediaType === "video"
+  ) {
+    return NextResponse.json(
+      { error: "This checkout does not match the selected Memory type." },
+      { status: 400 },
+    );
+  }
+  const alreadyUnlocked =
+    (isImageProduct(product) && memory.payment_status === "paid") ||
+    (isVideoProduct(product) && Boolean(memory.video_unlocked_at));
+  if (alreadyUnlocked) {
     return NextResponse.json(
       { checkoutUrl: `${siteUrl}/memory/result/${encodeURIComponent(memoryId)}` },
     );
@@ -63,7 +77,7 @@ export async function POST(request: Request) {
     },
     body: JSON.stringify({
       product_id: productId,
-      request_id: memoryId,
+      request_id: crypto.randomUUID(),
       success_url: successUrl,
       metadata: {
         memoryId,

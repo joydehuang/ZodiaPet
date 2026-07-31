@@ -3,7 +3,11 @@ import {
   DEFAULT_IMAGE_FORMAT,
   isImageFormat,
 } from "@/lib/image/image-formats";
-import { SCENES, SceneType } from "@/lib/memory";
+import {
+  isMemoryMediaType,
+  SCENES,
+  SceneType,
+} from "@/lib/memory";
 import {
   petIdentityService,
   PetIdentityError,
@@ -13,6 +17,10 @@ import { ensureMemoryPreview } from "@/lib/memories/preview";
 import { saveAsset } from "@/lib/memories/storage";
 import { toPublicAiMemory } from "@/lib/memories/types";
 import { getMemoryQuotaStatus } from "@/lib/memories/quota";
+import {
+  ensureAnonymousUser,
+  validAnonymousUserId,
+} from "@/lib/profile/repository";
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
@@ -74,6 +82,8 @@ export async function POST(request: Request) {
     const scene = form.get("scene") as SceneType;
     const petId = form.get("petId");
     const requestedFormat = form.get("format");
+    const mediaType = form.get("mediaType");
+    const ownerId = form.get("ownerId");
 
     if (!validImage(photo)) {
       return NextResponse.json(
@@ -93,6 +103,19 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+    if (!isMemoryMediaType(mediaType)) {
+      return NextResponse.json(
+        { error: "Choose a Photo Memory or Video Memory." },
+        { status: 400 },
+      );
+    }
+    if (!validAnonymousUserId(ownerId)) {
+      return NextResponse.json(
+        { error: "Your local profile could not be identified." },
+        { status: 400 },
+      );
+    }
+    await ensureAnonymousUser(ownerId);
 
     const identity = await petIdentityService.loadPetIdentity(petId);
     const format = isImageFormat(requestedFormat)
@@ -116,9 +139,10 @@ export async function POST(request: Request) {
         )
       : null;
     const memory = await createMemory({
-      user_id: null,
+      user_id: ownerId,
       pet_id: identity.pet_id,
       pet_name: identity.name,
+      media_type: mediaType,
       scene,
       format,
       user_photo_url: userPhotoUrl,

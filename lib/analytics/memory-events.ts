@@ -16,6 +16,8 @@ export type SocialChannel =
   | "x"
   | "facebook"
   | "instagram"
+  | "tiktok"
+  | "youtube"
   | "pinterest"
   | "reddit"
   | "copy_link";

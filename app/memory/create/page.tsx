@@ -2,15 +2,25 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Check, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  Camera,
+  Check,
+  Film,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { Logo } from "@/components/logo";
 import { MagicButton } from "@/components/MagicButton";
 import { PhotoUploader } from "@/components/memory/PhotoUploader";
 import { SceneSelector } from "@/components/memory/SceneSelector";
 import { AriaFormDisplay } from "@/components/pet/AriaFormDisplay";
 import { AriaElement } from "@/data/aria-forms";
-import { getSavedCompanion } from "@/lib/companion-storage";
-import { SCENES, SceneType } from "@/lib/memory";
+import {
+  getOrCreateMvpUserId,
+  getSavedCompanion,
+} from "@/lib/companion-storage";
+import { MemoryMediaType, SCENES, SceneType } from "@/lib/memory";
 import { getZodiacElement } from "@/lib/pet/zodiac-element";
 
 type MemoryCompanion = {
@@ -78,6 +88,7 @@ export default function MemoryCreatePage() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState("");
   const [scene, setScene] = useState<SceneType | null>(null);
+  const [mediaType, setMediaType] = useState<MemoryMediaType>("photo");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [quota, setQuota] = useState<MemoryQuota | null>(null);
@@ -216,6 +227,8 @@ export default function MemoryCreatePage() {
       form.set("photo", photo);
       form.set("scene", scene);
       form.set("petId", companion.id);
+      form.set("mediaType", mediaType);
+      form.set("ownerId", getOrCreateMvpUserId());
       const response = await fetch("/api/memories", {
         method: "POST",
         body: form,
@@ -357,6 +370,38 @@ export default function MemoryCreatePage() {
           </div>
         </section>
 
+        {photo ? (
+          <section className="mt-14">
+            <Step number="3" title="Choose What To Create" />
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-white/45">
+              Decide whether you want a magical photo or a living video moment with {companion.name}.
+            </p>
+            <div className="mt-6 grid gap-5 md:grid-cols-2">
+              <MediaTypeCard
+                selected={mediaType === "photo"}
+                icon={Camera}
+                title="Magical Photo Memory"
+                description="Create a beautiful fantasy image with your companion."
+                benefits={["HD memory image", "Great for saving and sharing"]}
+                action="Create Photo Memory"
+                onClick={() => setMediaType("photo")}
+              />
+              <MediaTypeCard
+                selected={mediaType === "video"}
+                icon={Film}
+                title="Magical Video Memory"
+                description="Bring your companion to life in a short cinematic moment."
+                benefits={[
+                  "5-second magical video",
+                  "Best for TikTok, Reels, and Stories",
+                ]}
+                action="Create Video Memory"
+                onClick={() => setMediaType("video")}
+              />
+            </div>
+          </section>
+        ) : null}
+
         {error && (
           <p className="mt-7 rounded-2xl border border-rose-300/20 bg-rose-300/[.08] p-4 text-center text-sm text-rose-100">
             {error}
@@ -373,7 +418,9 @@ export default function MemoryCreatePage() {
               <><Sparkles className="animate-spin" size={17} /> Creating your memory...</>
             ) : (
               <>
-                Create My Memory ✨
+                {mediaType === "photo"
+                  ? "Create Photo Memory ✨"
+                  : "Create Video Memory ✨"}
                 <ArrowRight size={17} />
               </>
             )}
@@ -403,5 +450,63 @@ function Step({ number, title }: { number: string; title: string }) {
       <h2 className="font-display text-xl font-bold sm:text-2xl">{title}</h2>
       <Check className="ml-auto text-white/15" size={18} />
     </div>
+  );
+}
+
+function MediaTypeCard({
+  selected,
+  icon: Icon,
+  title,
+  description,
+  benefits,
+  action,
+  onClick,
+}: {
+  selected: boolean;
+  icon: typeof Camera;
+  title: string;
+  description: string;
+  benefits: string[];
+  action: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`relative rounded-[2rem] border p-6 text-left transition ${
+        selected
+          ? "border-brand-gold/60 bg-brand-gold/[.09] shadow-[0_0_45px_rgba(255,215,106,.11)]"
+          : "border-white/10 bg-white/[.035] hover:border-white/25 hover:bg-white/[.05]"
+      }`}
+    >
+      {selected ? (
+        <span className="absolute right-5 top-5 grid size-8 place-items-center rounded-full bg-brand-gold text-brand-cosmic">
+          <Check size={16} strokeWidth={3} />
+        </span>
+      ) : null}
+      <span className="grid size-12 place-items-center rounded-2xl bg-brand-gold/10 text-brand-gold">
+        <Icon size={23} />
+      </span>
+      <h3 className="mt-5 font-display text-2xl font-bold">{title}</h3>
+      <p className="mt-3 min-h-12 text-sm leading-6 text-white/48">{description}</p>
+      <ul className="mt-4 space-y-2 text-sm text-white/65">
+        {benefits.map((benefit) => (
+          <li key={benefit} className="flex items-center gap-2">
+            <Check size={14} className="text-brand-gold" /> {benefit}
+          </li>
+        ))}
+      </ul>
+      <span
+        className={`mt-6 flex h-11 items-center justify-center rounded-full text-sm font-bold ${
+          selected
+            ? "bg-brand-gold text-brand-cosmic"
+            : "border border-white/15 bg-white/[.04] text-white/70"
+        }`}
+      >
+        {action}
+      </span>
+    </button>
   );
 }

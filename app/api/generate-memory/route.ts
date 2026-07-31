@@ -146,7 +146,11 @@ export async function POST(request: Request) {
       const [userPhoto, petReference, sourceImage] =
         await Promise.all([
           loadAsset(memory.user_photo_url, origin),
-          petIdentityService.loadReferenceImage(identity, origin),
+          petIdentityService.loadMemoryReferenceImage(
+            identity,
+            memory.scene,
+            origin,
+          ),
           loadAsset(
             memory.generation_source_url || memory.user_photo_url,
             origin,

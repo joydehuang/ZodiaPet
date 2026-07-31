@@ -5,6 +5,7 @@ import {
   verifyCreemWebhook,
 } from "@/lib/creem";
 import { getMemory, updateMemory } from "@/lib/memories/repository";
+import { isImageProduct, isVideoProduct } from "@/lib/memory";
 
 export const dynamic = "force-dynamic";
 
@@ -73,9 +74,14 @@ export async function POST(request: Request) {
   }
 
   // Setting the same state again makes Creem retries safe.
-  if (memory.payment_status !== "paid") {
+  if (isImageProduct(product) && memory.payment_status !== "paid") {
     await updateMemory(memoryId, {
       payment_status: "paid",
+      purchase_option: product,
+    });
+  } else if (isVideoProduct(product) && !memory.video_unlocked_at) {
+    await updateMemory(memoryId, {
+      video_unlocked_at: new Date().toISOString(),
       purchase_option: product,
     });
   }

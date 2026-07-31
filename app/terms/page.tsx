@@ -16,7 +16,7 @@ const sections: LegalSection[] = [
   {
     title: "2. The service",
     paragraphs: [
-      "ZodiaPet is an evolving fantasy companion and AI image experience. Features may include companion creation, local or account-based saving, image generation, previews, downloads, and sharing. During the MVP period, features may change, pause, fail, or be subject to generation limits without notice.",
+      "ZodiaPet is an evolving fantasy companion and AI image and video experience. Features may include companion creation, local or account-based saving, image and video generation, previews, downloads, and sharing. During the MVP period, features may change, pause, fail, or be subject to generation limits without notice.",
     ],
   },
   {
@@ -53,7 +53,7 @@ const sections: LegalSection[] = [
   {
     title: "7. Free and paid features",
     paragraphs: [
-      "Creating a companion is free. Current paid AI Memory options are a $1.00 share-ready Memory and a $2.99 high-resolution download. Prices and included benefits are shown before purchase and may change prospectively. These are one-time purchases and do not create a subscription. Additional payment and refund terms may be presented at checkout.",
+      "Creating a companion is free. Current one-time AI Memory options include a $2.99 high-resolution image download and a $4.99 five-second video with HD MP4 download. Customers who share their Memory through the offered social sharing flow may receive a $2 video discount and pay $2.99. Prices and included benefits are shown before purchase and may change prospectively. These purchases do not create a subscription. Additional payment and refund terms may be presented at checkout.",
     ],
   },
   {

@@ -170,9 +170,9 @@ export class PetIdentityService {
       "IMPORTANT — SINGLE MEMORY PHOTO: Generate exactly ONE complete image showing ONE continuous moment in ONE location.",
       "Never create a split image, diptych, triptych, collage, multiple panels, storyboard, comic layout, poster composition, before-and-after layout, reference sheet, separate sky section, separate character section, or separate landscape section.",
       "The entire frame must read as one real magical memory captured by one camera at one moment. Blend the characters, environment, sky, lighting, and effects naturally inside the same continuous photograph.",
-      "The first input image is the authoritative reference for the person. The second input image is the authoritative reference for their companion.",
+      "The first input image is the authoritative identity reference for the person. The second input image is the authoritative identity reference for their companion.",
       "Preserve the person's recognizable facial identity from the first reference.",
-      `${identityMarker(identity.pet_id)}. The pet in the second reference is the same recurring character and must not be replaced or redesigned.`,
+      `${identityMarker(identity.pet_id)}. The pet in the second reference is the same recurring character and must not be replaced or redesigned, but its pose, body angle, gaze, wing position, and movement should adapt naturally to the selected scene.`,
       `Pet name: ${identity.name}. Species: ${identity.species}.`,
       `Permanent Pet DNA: ${appearance}.`,
       `Personality: ${identity.personality.join(", ")}.`,
@@ -180,16 +180,16 @@ export class PetIdentityService {
         ? `Companion identity: ${ariaForm.zodiac} zodiac, ${ariaForm.form.formName}. Use ${ariaForm.element.toLowerCase()} energy only as a subtle aura and lighting accent immediately around Aria.`
         : "",
       ariaForm
-        ? "ARIA IDENTITY LOCK: Include exactly one Aria. Aria remains the same cute baby celestial dragon with golden scales, purple galaxy wings, large emerald eyes, a friendly smile, a small magical crystal necklace, and cute baby proportions. The Star Form changes only Aria's subtle aura and local light accents. Never replace, redesign, recolor, duplicate, age, or mutate Aria."
+        ? "ARIA IDENTITY LOCK: Include exactly one Aria. Aria remains the same cute baby celestial dragon with golden scales, purple galaxy wings, large emerald eyes, a friendly smile, a small magical crystal necklace, and cute baby proportions. The Star Form changes only Aria's subtle aura and local light accents. Preserve her identity, colors, face, markings, wings, necklace, and proportions while freely changing her pose and camera angle to perform the scene action. Never replace, redesign, recolor, duplicate, age, or mutate Aria."
         : "",
-      "IDENTITY PRESERVATION IS NON-NEGOTIABLE: keep the exact pet species, body silhouette, proportions, face shape, eye color, coat or scale colors, markings, feature and accessory shown in the reference. Do not redesign, recolor, replace, age, mutate, or add/remove wings, horns, ears, tail, markings, clothing, or accessories.",
+      "IDENTITY PRESERVATION IS NON-NEGOTIABLE: keep the pet species, proportions, face shape, eye color, scale colors, markings, features, wings, tail, and accessories shown in the reference. Identity preservation does not mean copying the reference pose or silhouette; articulate the same character naturally for the requested action and viewpoint. Do not redesign, recolor, replace, age, mutate, or add/remove anatomical features or accessories.",
       `SELECTED MEMORY SCENE: ${sceneConfig.name}.`,
       `REQUIRED ENVIRONMENT: ${sceneConfig.generationPrompt}`,
       "MEMORY SCENE LOCK: Use one coherent location only. Preserve the selected scene's specific environment, landmarks, lighting, and mood, but keep all of them inside the same camera view. Do not add a second location or replace the scene with a generic galaxy, cosmic void, nebula, zodiac backdrop, studio portrait background, or abstract elemental background.",
       `OUTPUT FORMAT: social media portrait composition, ${outputFormat.ratio} vertical portrait framing, designed for a ${outputFormat.width}x${outputFormat.height} Instagram feed image.`,
-      "COMPOSITION PRIORITY: approximately 60% human-and-Aria interaction, 25% fantasy environment, and 15% subtle magical atmosphere. The person and Aria are the large, clear main subjects—not small figures inside a landscape. Center them together with comfortable margins and a visible emotional connection.",
+      "COMPOSITION PRIORITY: approximately 55% human-and-Aria interaction, 30% fantasy environment, and 15% subtle magical atmosphere. The person and Aria are clear main subjects but may move off-center for a stronger cinematic composition. Show a visible emotional connection through action, gaze, or movement.",
       "CHARACTER COUNT LOCK: Include exactly ONE human person and exactly ONE Aria companion. No additional people, pets, dragons, reflections that look like extra characters, or duplicate subjects.",
-      "FRAMING LOCK: Show the person's complete face and all of Aria clearly, including Aria's wings, feet, and tail when visible. Do not crop the person's face or any part of Aria.",
+      "FRAMING: Keep the person's face recognizable and Aria clearly identifiable. Side views, three-quarter views, dynamic perspective, foreshortening, airborne poses, curled resting poses, and natural partial occlusion are allowed. Avoid a static front-facing lineup.",
       "STYLE: premium fantasy photography, cinematic lighting, emotional connection, warm family-fantasy film feeling, dreamy but believable atmosphere, and high quality. It must feel like a precious real memory with a companion—not a fantasy artwork poster, game map, promotional key art, or illustrated storyboard.",
       "Final negative constraint: one image, one frame, one scene, one location, one human, one Aria. No text, no watermark, no borders, no panels, no collage, no triptych, and no poster layout.",
     ].filter(Boolean).join(" ");
@@ -197,6 +197,21 @@ export class PetIdentityService {
 
   async loadReferenceImage(identity: PetDNA, origin: string) {
     return loadAsset(identity.reference_image, origin);
+  }
+
+  async loadMemoryReferenceImage(
+    identity: PetDNA,
+    scene: SceneType,
+    origin: string,
+  ) {
+    const metadata = identity.metadata;
+    const isAria =
+      identity.name.toLowerCase() === "aria" ||
+      (metadata && typeof metadata === "object" && metadata.pet_name === "Aria");
+    if (isAria && scene === "sky-adventure") {
+      return loadAsset("/pets/aria/aria-flying.png", origin);
+    }
+    return this.loadReferenceImage(identity, origin);
   }
 
   validatePetConsistency(input: PetConsistencyInput): PetConsistencyReport {

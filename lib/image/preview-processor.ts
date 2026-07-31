@@ -5,60 +5,25 @@ import {
   ImageFormat,
 } from "@/lib/image/image-formats";
 
-const WATERMARK_GLYPHS: Record<string, string[]> = {
-  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
-  D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
-  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
-  I: ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
-  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
-  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
-  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
-  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
-  V: ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
-  W: ["10001", "10001", "10001", "10101", "10101", "10101", "01010"],
-  Z: ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
-};
-
-function vectorWatermarkText(label: string, x: number, y: number, cell: number) {
-  const shapes: string[] = [];
-  let cursor = x;
-  for (const character of label.split("")) {
-    if (character === " ") {
-      cursor += cell * 4;
-      continue;
-    }
-    const glyph = WATERMARK_GLYPHS[character];
-    if (!glyph) continue;
-    glyph.forEach((row, rowIndex) => {
-      row.split("").forEach((pixel, columnIndex) => {
-        if (pixel === "1") {
-          shapes.push(
-            `<rect x="${cursor + columnIndex * cell}" y="${y + rowIndex * cell}" width="${cell}" height="${cell}" />`,
-          );
-        }
-      });
-    });
-    cursor += cell * 6;
-  }
-  return { markup: shapes.join(""), width: cursor - x - cell };
-}
-
 function watermarkSvg(width: number, height: number) {
-  const cell = Math.max(2, Math.round(width * 0.0037));
-  const paddingX = cell * 5;
-  const paddingY = cell * 4;
-  const label = "ZODIAPET PREVIEW";
-  const measured = vectorWatermarkText(label, 0, 0, cell);
-  const boxWidth = measured.width + paddingX * 2;
-  const boxHeight = cell * 7 + paddingY * 2;
-  const x = Math.max(18, width - boxWidth - Math.round(width * 0.035));
-  const y = Math.max(18, height - boxHeight - Math.round(height * 0.035));
-  const text = vectorWatermarkText(label, x + paddingX, y + paddingY, cell);
+  const fontSize = Math.max(24, Math.round(width * 0.025));
+  const horizontalGap = Math.round(width * 0.25);
+  const verticalGap = Math.round(height * 0.15);
+  const labels: string[] = [];
+
+  for (let y = -height; y < height * 2; y += verticalGap) {
+    for (let x = -width; x < width * 2; x += horizontalGap) {
+      labels.push(
+        `<text x="${x}" y="${y}" font-family="Arial, sans-serif" font-size="${fontSize}" font-weight="700" letter-spacing="2" fill="#ffffff" fill-opacity="0.24">zodiapet.com</text>`,
+      );
+    }
+  }
 
   return Buffer.from(`
     <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="${x}" y="${y}" width="${boxWidth}" height="${boxHeight}" rx="${Math.round(boxHeight / 2)}" fill="#080b20" fill-opacity="0.55" stroke="#FFD76A" stroke-opacity="0.42" />
-      <g fill="#FFF4C7" fill-opacity="0.78">${text.markup}</g>
+      <g transform="rotate(-28 ${width / 2} ${height / 2})">
+        ${labels.join("")}
+      </g>
     </svg>
   `);
 }
@@ -121,12 +86,7 @@ export async function createMemoryPreview(
   const { width, height } = getImageFormat(format);
   const source = Buffer.from(await original.arrayBuffer());
   const fitted = await fitWithoutCropping(source, width, height);
-  const blurred = await sharp(fitted)
-    .blur(1.05)
-    .webp({ quality: 76 })
-    .toBuffer();
-
-  const preview = await sharp(blurred)
+  const preview = await sharp(fitted)
     .composite([
       {
         input: watermarkSvg(width, height),
@@ -134,7 +94,7 @@ export async function createMemoryPreview(
         left: 0,
       },
     ])
-    .webp({ quality: 76 })
+    .webp({ quality: 90, effort: 5 })
     .toBuffer();
 
   return new Blob([new Uint8Array(preview)], { type: "image/webp" });

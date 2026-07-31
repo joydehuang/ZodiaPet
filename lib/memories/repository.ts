@@ -96,6 +96,55 @@ export async function updateMemory(id: string, patch: Partial<AiMemory>) {
   return rows[index];
 }
 
+export async function claimMemoriesForOwner(
+  userId: string,
+  petIds: string[],
+) {
+  if (!petIds.length) return;
+  if (supabaseProjectUrl && key) {
+    const inFilter = petIds
+      .map((id) => `"${id.replace(/"/g, "")}"`)
+      .join(",");
+    const response = await fetch(
+      supabaseRestUrl(
+        `ai_memories?user_id=is.null&pet_id=in.(${encodeURIComponent(inFilter)})`,
+      ),
+      {
+        method: "PATCH",
+        headers: headers("return=minimal"),
+        body: JSON.stringify({ user_id: userId }),
+      },
+    );
+    if (!response.ok) await responseRows(response);
+    return;
+  }
+
+  const rows = await localRows();
+  let changed = false;
+  for (const row of rows) {
+    if (!row.user_id && petIds.includes(row.pet_id)) {
+      row.user_id = userId;
+      changed = true;
+    }
+  }
+  if (changed) await saveLocal(rows);
+}
+
+export async function listMemoriesForOwner(userId: string) {
+  if (supabaseProjectUrl && key) {
+    const response = await fetch(
+      supabaseRestUrl(
+        `ai_memories?user_id=eq.${encodeURIComponent(userId)}&select=*&order=created_at.desc`,
+      ),
+      { headers: headers(), cache: "no-store" },
+    );
+    return responseRows(response);
+  }
+  return (await localRows())
+    .filter((row) => row.user_id === userId)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
 /**
  * Atomically changes created/failed -> generating in Supabase. Returning null
  * means another server instance has already claimed the generation.

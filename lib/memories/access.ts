@@ -14,3 +14,9 @@ export function canAccessMemoryOriginal(memory: {
 }) {
   return memory.payment_status === "paid" || Boolean(memory.free_unlocked_at);
 }
+
+export function canAccessMemoryVideo(memory: {
+  video_unlocked_at?: string | null;
+}) {
+  return !memoryPaymentsEnabled() || Boolean(memory.video_unlocked_at);
+}

@@ -3,7 +3,11 @@ import path from "path";
 import { supabaseProjectUrl } from "@/lib/supabase/url";
 
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const publicFolders = new Set(["memory-results", "memory-previews"]);
+const publicFolders = new Set([
+  "memory-results",
+  "memory-previews",
+  "memory-videos",
+]);
 
 function contentTypeFor(assetPath: string) {
   switch (path.extname(assetPath).toLowerCase()) {
@@ -14,6 +18,8 @@ function contentTypeFor(assetPath: string) {
       return "image/webp";
     case ".png":
       return "image/png";
+    case ".mp4":
+      return "video/mp4";
     default:
       return "application/octet-stream";
   }

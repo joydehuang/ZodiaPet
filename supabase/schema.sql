@@ -20,6 +20,7 @@ create table ai_memories (
   user_id uuid references users(id) on delete set null,
   pet_id text not null,
   pet_name text not null,
+  media_type text not null default 'photo' check (media_type in ('photo','video')),
   scene text not null,
   format text not null default 'instagramPortrait' check (format in ('instagramPortrait','square','story','landscape')),
   user_photo_url text not null,
@@ -30,18 +31,28 @@ create table ai_memories (
   payment_status text not null default 'unpaid' check (payment_status in ('unpaid','paid')),
   free_unlocked_at timestamptz,
   unlock_method text check (unlock_method in ('early_reward')),
-  purchase_option text check (purchase_option in ('socialShare','foreverDownload')),
+  purchase_option text check (purchase_option in ('socialShare','foreverDownload','videoDownload','videoSocialShare')),
   referral_context jsonb,
   share_count integer not null default 0,
   last_shared_at timestamptz,
   result_image_url text,
   preview_image_url text,
   hd_image_url text,
+  video_status text check (video_status in ('queued','running','succeeded','failed')),
+  video_task_id text,
+  video_url text,
+  video_error_message text,
+  video_unlocked_at timestamptz,
   error_message text,
   created_at timestamptz default now()
 );
 create index ai_memories_pet_id_idx on ai_memories(pet_id);
 create index ai_memories_status_idx on ai_memories(status);
+create index ai_memories_user_id_created_at_idx
+  on ai_memories(user_id, created_at desc)
+  where user_id is not null;
+create index ai_memories_video_task_id_idx on ai_memories(video_task_id)
+where video_task_id is not null;
 
 create table memory_feedback (
   id uuid primary key default gen_random_uuid(),
@@ -89,7 +100,8 @@ insert into storage.buckets (id, name, public)
 values
   ('memory-inputs', 'memory-inputs', false),
   ('memory-originals', 'memory-originals', false),
-  ('memory-previews', 'memory-previews', true)
+  ('memory-previews', 'memory-previews', true),
+  ('memory-videos', 'memory-videos', true)
 on conflict (id) do update set public = excluded.public;
 
 alter table companions enable row level security;
@@ -129,3 +141,15 @@ on storage.objects
 for select
 to public
 using (bucket_id = 'memory-previews');
+
+create policy "ZodiaPet server inserts memory videos"
+on storage.objects
+for insert
+to service_role
+with check (bucket_id = 'memory-videos');
+
+create policy "ZodiaPet public reads memory videos"
+on storage.objects
+for select
+to public
+using (bucket_id = 'memory-videos');

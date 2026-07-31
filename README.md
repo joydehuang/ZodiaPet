@@ -37,6 +37,7 @@ For an existing project, apply the migration files in this order:
 4. `supabase/ai-memory-social-format-migration.sql`
 5. `supabase/ai-memory-monetization-migration.sql`
 6. `supabase/ai-memory-quota-migration.sql`
+7. `supabase/ai-memory-video-migration.sql`
 
 ### 2. Configure Vercel environment variables
 
@@ -53,6 +54,8 @@ VOLCENGINE_ARK_API_KEY=your-volcengine-ark-api-key
 VOLCENGINE_IMAGE_MODEL=doubao-seedream-4-5-251128
 VOLCENGINE_IMAGE_SIZE=1760x2200
 VOLCENGINE_IMAGE_WATERMARK=false
+VOLCENGINE_VIDEO_API_KEY=your-volcengine-video-api-key
+VOLCENGINE_VIDEO_MODEL=doubao-seedance-1-5-pro-251215
 
 FREE_UNLOCK_MODE=true
 FREE_MEMORY_GENERATION_LIMIT=100
@@ -98,6 +101,8 @@ CREEM_WEBHOOK_SECRET=your-webhook-secret
 CREEM_TEST_MODE=true
 CREEM_SOCIAL_SHARE_PRODUCT_ID=prod_your-social-share-product
 CREEM_FOREVER_DOWNLOAD_PRODUCT_ID=prod_your-forever-download-product
+CREEM_VIDEO_DOWNLOAD_PRODUCT_ID=prod_your-4-99-video-product
+CREEM_VIDEO_SOCIAL_SHARE_PRODUCT_ID=prod_your-2-99-social-video-product
 FREE_UNLOCK_MODE=false
 MEMORY_PAYMENTS_ENABLED=true
 ```

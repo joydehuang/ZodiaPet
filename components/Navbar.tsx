@@ -7,7 +7,7 @@ import { Logo } from "@/components/logo";
 
 const links = [
   { label: "Home", href: "/" },
-  { label: "My Companion", href: "/companion" },
+  { label: "My Universe", href: "/profile" },
 ];
 
 export function Navbar() {

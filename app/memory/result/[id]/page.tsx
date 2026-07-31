@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
   Image as ImageIcon,
+  Film,
   LoaderCircle,
   RefreshCw,
   Sparkles,
@@ -16,6 +17,8 @@ import { MemoryUnlockedPanel } from "@/components/memory/MemoryUnlockedPanel";
 import { SCENES } from "@/lib/memory";
 import { PublicAiMemory } from "@/lib/memories/types";
 import { getImageFormat } from "@/lib/image/image-formats";
+import { MemoryVideoGenerator } from "@/components/memory/MemoryVideoGenerator";
+import { VideoFrameDownloadOffer } from "@/components/memory/VideoFrameDownloadOffer";
 
 type GenerationFailure = {
   code: string;
@@ -144,6 +147,7 @@ export default function ResultPage() {
   const visibleFailure = failure || persistedFailure;
   const failed = Boolean(visibleFailure);
   const done = memory?.status === "completed";
+  const mediaType = memory?.media_type === "video" ? "video" : "photo";
   const outputFormat = getImageFormat(memory?.format);
   const displayImageUrl = memory?.hd_unlocked
     ? memory.hd_image_url || memory.preview_image_url || memory.result_image_url
@@ -176,14 +180,23 @@ export default function ResultPage() {
           </p>
         </header>
 
-        <section className="reveal-card mx-auto mt-10 overflow-hidden p-3 sm:p-4">
+        <section className="reveal-card relative mx-auto mt-10 overflow-hidden p-3 sm:p-4">
           {done && displayImageUrl ? (
-            <img
-              src={displayImageUrl}
-              alt={`AI memory with ${memory.pet_name}`}
-              className="mx-auto w-full max-w-3xl rounded-[1.6rem] object-contain"
-              style={{ aspectRatio: `${outputFormat.width} / ${outputFormat.height}` }}
-            />
+            <>
+              <img
+                src={displayImageUrl}
+                alt={`AI memory with ${memory.pet_name}`}
+                className="mx-auto w-full max-w-3xl rounded-[1.6rem] object-contain"
+                style={{ aspectRatio: `${outputFormat.width} / ${outputFormat.height}` }}
+              />
+              {mediaType === "video" ? (
+                <>
+                  <span className="absolute bottom-8 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-brand-cosmic/75 px-4 py-2 text-xs font-semibold backdrop-blur-lg">
+                    <Film size={13} /> Video opening frame
+                  </span>
+                </>
+              ) : null}
+            </>
           ) : (
             <div
               className="grid max-h-[760px] place-items-center rounded-[1.6rem] bg-gradient-to-br from-brand-purple/10 to-brand-cosmic text-center"
@@ -209,40 +222,85 @@ export default function ResultPage() {
             </div>
           )}
         </section>
-
-        {done && displayImageUrl && (
-          memory.hd_unlocked ? (
-            <MemoryUnlockedPanel
-              memoryId={memory.id}
-              companionName={memory.pet_name}
-              downloadUrl={`/api/memories/${encodeURIComponent(memory.id)}/download`}
-              imageUrl={`/api/memories/${encodeURIComponent(memory.id)}/original`}
-            />
-          ) : memory.free_unlock_mode ? (
-            <FreeMemoryUnlock
-              memoryId={memory.id}
-              companionName={memory.pet_name}
-              onUnlocked={setMemory}
-            />
-          ) : (
-            <section className="memory-panel mx-auto mt-8 max-w-4xl p-7 text-center sm:p-9">
-              <Sparkles className="mx-auto text-brand-gold" size={26} />
-              <h2 className="mt-4 font-display text-3xl font-bold">
-                Choose How Your Adventure Lives On ✨
-              </h2>
-              <p className="mx-auto mt-3 max-w-lg leading-7 text-white/48">
-                Share your story with the world, or keep your first chapter with {memory.pet_name} forever.
-              </p>
-              <MemoryOfferOptions
+        {done &&
+        mediaType === "video" &&
+        memory &&
+        !memory.video_unlocked ? (
+          <>
+            <p className="mx-auto mt-3 max-w-xl text-center text-xs leading-5 text-white/35">
+              This watermarked HD opening frame was created from your selected photo. No video model is called until you unlock the five-second video.
+            </p>
+            {!memory.hd_unlocked ? (
+              <VideoFrameDownloadOffer
                 memoryId={memory.id}
-                companionName={memory.pet_name}
                 paymentsEnabled={memory.payments_enabled}
-                downloadUrl={`/api/memories/${encodeURIComponent(memory.id)}/download`}
-                socialImageUrl={`/api/memories/${encodeURIComponent(memory.id)}/original`}
               />
-            </section>
-          )
-        )}
+            ) : null}
+          </>
+        ) : null}
+
+        {done &&
+        displayImageUrl &&
+        memory.hd_unlocked ? (
+          <MemoryUnlockedPanel
+            memoryId={memory.id}
+            companionName={memory.pet_name}
+            downloadUrl={`/api/memories/${encodeURIComponent(memory.id)}/download`}
+            imageUrl={`/api/memories/${encodeURIComponent(memory.id)}/original`}
+            freeUnlockMode={memory.free_unlock_mode}
+          />
+        ) : done &&
+          displayImageUrl &&
+          mediaType === "photo" &&
+          memory.free_unlock_mode ? (
+          <FreeMemoryUnlock
+            memoryId={memory.id}
+            companionName={memory.pet_name}
+            onUnlocked={setMemory}
+          />
+        ) : null}
+
+        {done && displayImageUrl && !memory.free_unlock_mode ? (
+          <section className="memory-panel mx-auto mt-8 max-w-4xl p-7 text-center sm:p-9">
+            <Sparkles className="mx-auto text-brand-gold" size={26} />
+            <h2 className="mt-4 font-display text-3xl font-bold">
+              {mediaType === "photo"
+                ? "Keep Your Magical Photo Memory"
+                : "Bring Your Companion To Life"}
+            </h2>
+            <p className="mx-auto mt-3 max-w-lg leading-7 text-white/48">
+              {mediaType === "photo"
+                ? `Keep this first chapter with ${memory.pet_name} in full resolution.`
+                : `Turn this moment with ${memory.pet_name} into a five-second cinematic video.`}
+            </p>
+            <MemoryOfferOptions
+              memoryId={memory.id}
+              companionName={memory.pet_name}
+              mediaType={mediaType}
+              paymentsEnabled={memory.payments_enabled}
+              downloadUrl={`/api/memories/${encodeURIComponent(memory.id)}/download`}
+              socialImageUrl={displayImageUrl}
+              imageUnlocked={memory.hd_unlocked}
+              videoUnlocked={memory.video_unlocked}
+            />
+          </section>
+        ) : null}
+
+        {done &&
+        memory &&
+        mediaType === "video" &&
+        (memory.free_unlock_mode || memory.video_unlocked) ? (
+          <MemoryVideoGenerator
+            memoryId={memory.id}
+            companionName={memory.pet_name}
+            initial={{
+              video_status: memory.video_status,
+              video_url: memory.video_url,
+              video_error_message: memory.video_error_message,
+            }}
+            freeUnlockMode={memory.free_unlock_mode}
+          />
+        ) : null}
 
         {failed && memory && (
           <div className="mt-6 flex flex-wrap justify-center gap-3">

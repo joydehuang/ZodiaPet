@@ -20,6 +20,9 @@ type Props = {
   memoryId?: string;
   companionName?: string;
   onOpen?: () => void;
+  onShare?: (channel: SocialChannel) => void;
+  disabled?: boolean;
+  includeVideoChannels?: boolean;
 };
 
 export function SocialShare({
@@ -32,6 +35,9 @@ export function SocialShare({
   memoryId,
   companionName,
   onOpen,
+  onShare,
+  disabled = false,
+  includeVideoChannels = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -70,6 +76,7 @@ export function SocialShare({
       "zodiapet-share",
       "width=720,height=650,noopener,noreferrer",
     );
+    onShare?.(channel);
   }
 
   async function copy(shouldTrack = true) {
@@ -77,14 +84,17 @@ export function SocialShare({
     if (shouldTrack) track("copy_link");
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
+    if (shouldTrack) onShare?.("copy_link");
   }
 
   async function nativeShare() {
     track("native");
     if (navigator.share) {
       await navigator.share({ title, text, url: shareUrl });
+      onShare?.("native");
     } else {
       await copy(false);
+      onShare?.("native");
     }
   }
 
@@ -99,6 +109,7 @@ export function SocialShare({
         });
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], title, text });
+          onShare?.("instagram");
           return;
         }
       }
@@ -108,9 +119,21 @@ export function SocialShare({
         "_blank",
         "noopener,noreferrer",
       );
+      onShare?.("instagram");
     } catch {
       await copy(false);
     }
+  }
+
+  async function copyAndOpen(target: string, channel: SocialChannel) {
+    try {
+      await navigator.clipboard.writeText(`${text}\n${shareUrl}`);
+    } catch {
+      // Opening the selected platform is still useful if clipboard access is denied.
+    }
+    track(channel);
+    window.open(target, "_blank", "noopener,noreferrer");
+    onShare?.(channel);
   }
 
   const items = [
@@ -140,6 +163,24 @@ export function SocialShare({
       tone: "bg-gradient-to-br from-[#833AB4] via-[#E1306C] to-[#FCAF45]",
       action: instagram,
     },
+    ...(includeVideoChannels
+      ? [
+          {
+            name: "TikTok",
+            mark: "♪",
+            tone: "bg-black",
+            action: () =>
+              void copyAndOpen("https://www.tiktok.com/upload", "tiktok"),
+          },
+          {
+            name: "YouTube",
+            mark: "▶",
+            tone: "bg-[#FF0000]",
+            action: () =>
+              void copyAndOpen("https://studio.youtube.com/", "youtube"),
+          },
+        ]
+      : []),
     {
       name: "Pinterest",
       mark: "P",
@@ -172,8 +213,10 @@ export function SocialShare({
     <>
       <button
         onClick={openMenu}
+        disabled={disabled}
         className={cn(
           "inline-flex h-14 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[.06] px-6 font-bold transition hover:border-brand-gold/30 hover:bg-white/10",
+          "disabled:cursor-not-allowed disabled:opacity-60",
           className,
         )}
       >
@@ -213,7 +256,11 @@ export function SocialShare({
                   <X size={17} />
                 </button>
               </div>
-              <div className="mt-6 grid grid-cols-5 gap-2">
+              <div
+                className={`mt-6 grid gap-2 ${
+                  includeVideoChannels ? "grid-cols-4 sm:grid-cols-7" : "grid-cols-5"
+                }`}
+              >
                 {items.map((item) => (
                   <button
                     key={item.name}

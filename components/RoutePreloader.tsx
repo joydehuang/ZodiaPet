@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-const IMPORTANT_ROUTES = ["/discover", "/memory/create"];
+const IMPORTANT_ROUTES = ["/memory/create"];
 
 export function RoutePreloader() {
   const router = useRouter();

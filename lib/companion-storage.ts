@@ -1,4 +1,5 @@
 import {
+  createDefaultAriaCompanion,
   GeneratedCompanion,
   normalizeMvpCompanion,
 } from "@/lib/pet/generator";
@@ -164,6 +165,28 @@ export function saveCompanion(companion: GeneratedCompanion): SavedCompanion {
   localStorage.setItem(SAVED_KEY, JSON.stringify(saved));
   sessionStorage.removeItem(PENDING_KEY);
   return saved;
+}
+
+/**
+ * Companion the memory studio should open with.
+ * A saved Aria wins, including one created from a birthday.
+ * An in-progress reveal is saved next so that path is not dropped.
+ * Otherwise a default Fire Form Aria is stored for this visitor.
+ */
+export function ensureAriaForMemoryStudio(): SavedCompanion | null {
+  const saved = getSavedCompanion();
+  if (saved) return saved;
+
+  const pending = getPendingCompanion();
+  if (pending) {
+    saveGuestCompanionSnapshot(pending);
+    return saveCompanion(pending);
+  }
+
+  if (!storageAvailable()) return null;
+  const created = createDefaultAriaCompanion();
+  saveGuestCompanionSnapshot(created);
+  return saveCompanion(created);
 }
 
 export function getSavedCompanion() {

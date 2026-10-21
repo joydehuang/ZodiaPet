@@ -106,6 +106,11 @@ on conflict (id) do update set public = excluded.public;
 
 alter table companions enable row level security;
 alter table users enable row level security;
+alter table pets enable row level security;
+alter table pet_identities enable row level security;
+alter table ai_memories enable row level security;
+alter table memory_feedback enable row level security;
+alter table memory_generation_slots enable row level security;
 
 
 -- Storage access is intentionally split between trusted server writes and

@@ -15,20 +15,14 @@ export default function MemoryResultClient() {
   const query = useSearchParams();
   const [memory, setMemory] = useState<PublicAiMemory | null>(null);
   const [error, setError] = useState("");
-  const snapshot = memory?.pet_snapshot as
-    | { metadata?: Record<string, unknown> }
-    | undefined;
-  const storedElement = snapshot?.metadata?.star_form;
+  const storedElement = memory?.share_metadata.starForm;
   const element =
     typeof storedElement === "string" &&
     ARIA_ELEMENTS.includes(storedElement as AriaElement)
       ? (storedElement as AriaElement)
       : undefined;
   const ariaForm = element ? ARIA_FORMS[element] : undefined;
-  const zodiac =
-    typeof snapshot?.metadata?.zodiac === "string"
-      ? snapshot.metadata.zodiac
-      : undefined;
+  const zodiac = memory?.share_metadata.zodiac || undefined;
 
   useEffect(() => {
     let active = true;

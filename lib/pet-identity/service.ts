@@ -13,7 +13,6 @@ import { loadAsset, saveAsset } from "@/lib/memories/storage";
 import {
   createPetIdentity,
   findPetIdentity,
-  updatePetIdentity,
 } from "./repository";
 import { PET_REFERENCE_APPEARANCE } from "./reference-config";
 import { ARIA_ELEMENTS, ARIA_FORMS, AriaElement } from "@/data/aria-forms";
@@ -95,22 +94,12 @@ export class PetIdentityService {
     pet: GeneratedPet & Record<string, unknown>,
     referenceImage: Blob,
   ): Promise<PetDNA> {
-    const existing = await findPetIdentity(pet.id);
+    // Public adoption is create-only. A known id — including official
+    // companions such as Aria — is returned unchanged and never overwritten.
+    const existing = pet.id ? await findPetIdentity(pet.id) : undefined;
     if (existing) {
       this.assertDNA(existing);
-      const requestedForm =
-        typeof pet.star_form === "string" ? pet.star_form : undefined;
-      const existingForm =
-        typeof existing.metadata?.star_form === "string"
-          ? existing.metadata.star_form
-          : undefined;
-      if (
-        existing.name === pet.pet_name &&
-        existing.species === pet.species &&
-        existingForm === requestedForm
-      ) {
-        return existing;
-      }
+      return existing;
     }
 
     if (!referenceImage.type.startsWith("image/") || referenceImage.size === 0) {
@@ -151,9 +140,7 @@ export class PetIdentityService {
       created_at: new Date().toISOString(),
     };
     this.assertDNA(identity);
-    return existing
-      ? updatePetIdentity(identity)
-      : createPetIdentity(identity);
+    return createPetIdentity(identity);
   }
 
   buildGenerationPrompt(

@@ -1,10 +1,31 @@
 import { NextResponse } from "next/server";
-import { freeUnlockModeEnabled } from "@/lib/memories/access";
+import { getMagicLinkUser } from "@/lib/persistence/magic-link";
+import { findUserByEmail } from "@/lib/persistence/repository";
+import { freeUnlockModeEnabled, isMemoryOwner } from "@/lib/memories/access";
 import { getMemory, updateMemory } from "@/lib/memories/repository";
 import { toPublicAiMemory } from "@/lib/memories/types";
+import { validAnonymousUserId } from "@/lib/profile/repository";
+
+async function callerUserId(request: Request) {
+  const authorization = request.headers.get("authorization") || "";
+  const accessToken = authorization.startsWith("Bearer ")
+    ? authorization.slice("Bearer ".length).trim()
+    : "";
+  if (accessToken) {
+    const session = await getMagicLinkUser(accessToken);
+    if (!session?.email) return null;
+    const user = await findUserByEmail(session.email);
+    return user?.id ?? null;
+  }
+
+  const body = (await request.json().catch(() => null)) as {
+    userId?: unknown;
+  } | null;
+  return validAnonymousUserId(body?.userId) ? body.userId : null;
+}
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: { id: string } },
 ) {
   if (!freeUnlockModeEnabled()) {
@@ -15,7 +36,25 @@ export async function POST(
   }
 
   const memory = await getMemory(params.id);
-  if (!memory || memory.status !== "completed") {
+  if (!memory) {
+    return NextResponse.json({ error: "Memory not found." }, { status: 404 });
+  }
+
+  const userId = await callerUserId(request);
+  if (!userId) {
+    return NextResponse.json(
+      { error: "Only the owner of this memory can unlock it." },
+      { status: 401 },
+    );
+  }
+  if (!isMemoryOwner(memory, userId)) {
+    return NextResponse.json(
+      { error: "Only the owner of this memory can unlock it." },
+      { status: 403 },
+    );
+  }
+
+  if (memory.status !== "completed") {
     return NextResponse.json(
       { error: "This memory is not ready to unlock." },
       { status: 409 },

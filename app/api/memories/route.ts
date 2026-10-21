@@ -40,6 +40,7 @@ export async function GET(request: Request) {
       memory,
       new URL(request.url).origin,
     );
+    // Same share-safe shape as GET /api/memories/[id]. The result page polls this.
     return NextResponse.json(toPublicAiMemory(ready), {
       headers: { "Cache-Control": "private, no-store" },
     });

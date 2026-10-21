@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Gift, LoaderCircle, Sparkles, X } from "lucide-react";
 import { trackMemoryEvent } from "@/lib/analytics/memory-events";
+import { getOrCreateMvpUserId } from "@/lib/companion-storage";
 import type { PublicAiMemory } from "@/lib/memories/types";
 
 export function FreeMemoryUnlock({
@@ -31,7 +32,11 @@ export function FreeMemoryUnlock({
     try {
       const response = await fetch(
         `/api/memories/${encodeURIComponent(memoryId)}/free-unlock`,
-        { method: "POST" },
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: getOrCreateMvpUserId() }),
+        },
       );
       const value = await response.json();
       if (!response.ok) {

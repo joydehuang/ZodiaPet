@@ -38,6 +38,7 @@ For an existing project, apply the migration files in this order:
 5. `supabase/ai-memory-monetization-migration.sql`
 6. `supabase/ai-memory-quota-migration.sql`
 7. `supabase/ai-memory-video-migration.sql`
+8. `supabase/rls-hardening.sql` — enables row level security on `ai_memories`, `pet_identities`, `memory_feedback`, `memory_generation_slots`, and `pets`. No anon or authenticated policies are created, so the Data API cannot read or write those tables. This is already applied on the live project and is safe to re-run. New projects get the same locks from `schema.sql`.
 
 ### 2. Configure Vercel environment variables
 

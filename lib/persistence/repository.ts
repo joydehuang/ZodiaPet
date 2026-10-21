@@ -57,6 +57,29 @@ function responseMessage(value: unknown, fallback: string) {
   return fallback;
 }
 
+export async function findUserByEmail(emailInput: string): Promise<MvpUser | null> {
+  const email = emailInput.trim().toLowerCase();
+  if (!email) return null;
+  if (usesSupabasePersistence()) {
+    const query = supabaseRestUrl(
+      `users?email=eq.${encodeURIComponent(email)}&select=id,email,created_at&limit=1`,
+    );
+    const lookup = await fetch(query, {
+      headers: supabaseHeaders(),
+      cache: "no-store",
+    });
+    const existing = await readJson(lookup);
+    if (!lookup.ok) {
+      throw new Error(responseMessage(existing, "Could not look up your companion keeper."));
+    }
+    if (Array.isArray(existing) && existing[0]) return existing[0] as MvpUser;
+    return null;
+  }
+
+  const users = await readLocalRows<MvpUser>(usersFile);
+  return users.find((user) => user.email === email) ?? null;
+}
+
 export async function findOrCreateUser(emailInput: string): Promise<MvpUser> {
   const email = emailInput.trim().toLowerCase();
   if (usesSupabasePersistence()) {

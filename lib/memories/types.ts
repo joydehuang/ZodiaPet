@@ -70,10 +70,22 @@ export interface MemoryShareMetadata {
   companion: string;
   zodiac: string | null;
   cosmicForm: string | null;
+  /** Display-only element name, such as Fire. Not the private DNA snapshot. */
+  starForm: string | null;
   createdAt: string;
 }
 
-export type PublicAiMemory = Omit<AiMemory, "format"> & {
+/** Owner-only fields. Never included in a public or share response. */
+type PrivateMemoryField =
+  | "user_id"
+  | "user_photo_url"
+  | "generation_source_url"
+  | "prompt"
+  | "pet_snapshot"
+  | "referral_context"
+  | "video_task_id";
+
+export type PublicAiMemory = Omit<AiMemory, PrivateMemoryField | "format"> & {
   format: ImageFormat;
   media_type: MemoryMediaType;
   hd_unlocked: boolean;
@@ -114,8 +126,20 @@ export function toPublicAiMemory(memory: AiMemory): PublicAiMemory {
       : typeof metadata.star_form === "string"
         ? `${metadata.star_form} Form`
         : null;
+  const starForm =
+    typeof metadata.star_form === "string" ? metadata.star_form : null;
+  const {
+    user_id: _userId,
+    user_photo_url: _userPhotoUrl,
+    generation_source_url: _generationSourceUrl,
+    prompt: _prompt,
+    pet_snapshot: _petSnapshot,
+    referral_context: _referralContext,
+    video_task_id: _videoTaskId,
+    ...shareSafe
+  } = memory;
   return {
-    ...memory,
+    ...shareSafe,
     format,
     media_type: memory.media_type === "video" ? "video" : "photo",
     preview_image_url: preview,
@@ -132,6 +156,7 @@ export function toPublicAiMemory(memory: AiMemory): PublicAiMemory {
       companion: memory.pet_name,
       zodiac,
       cosmicForm,
+      starForm,
       createdAt: memory.created_at,
     },
   };

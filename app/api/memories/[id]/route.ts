@@ -17,6 +17,8 @@ export async function GET(
       memory,
       new URL(request.url).origin,
     );
+    // Share links are unauthenticated. toPublicAiMemory keeps the response
+    // to preview URLs and display metadata.
     return NextResponse.json(toPublicAiMemory(ready), {
       headers: { "Cache-Control": "private, no-store" },
     });

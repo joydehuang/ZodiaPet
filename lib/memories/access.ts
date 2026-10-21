@@ -15,6 +15,14 @@ export function canAccessMemoryOriginal(memory: {
   return memory.payment_status === "paid" || Boolean(memory.free_unlocked_at);
 }
 
+/** True only when the caller is the user the memory is bound to. */
+export function isMemoryOwner(
+  memory: { user_id?: string | null },
+  userId: string | null | undefined,
+) {
+  return Boolean(userId && memory.user_id && memory.user_id === userId);
+}
+
 export function canAccessMemoryVideo(memory: {
   video_unlocked_at?: string | null;
 }) {

@@ -25,28 +25,32 @@ function validText(value: unknown, maxLength = 120): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= maxLength;
 }
 
-function publicOrigin(request: Request) {
+/**
+ * Magic-link redirects use only the server-configured site origin.
+ * Client Host / X-Forwarded-* headers are never consulted.
+ * Returns null when the origin is missing, invalid, or local.
+ */
+function publicOrigin() {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured) {
-    try {
-      const url = new URL(configured);
-      if (
-        url.protocol === "https:" &&
-        url.hostname !== "localhost" &&
-        url.hostname !== "127.0.0.1"
-      ) {
-        return url.origin;
-      }
-    } catch {
-      // Fall through to the public request host.
+  if (!configured) return null;
+  try {
+    const url = new URL(configured);
+    const hostname = url.hostname.toLowerCase();
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname === "::1" ||
+      hostname.endsWith(".localhost")
+    ) {
+      return null;
     }
+    return url.origin;
+  } catch {
+    return null;
   }
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  if (forwardedHost) {
-    return `${forwardedProto === "http" ? "http" : "https"}://${forwardedHost}`;
-  }
-  return new URL(request.url).origin;
 }
 
 export async function POST(request: Request) {
@@ -82,7 +86,16 @@ export async function POST(request: Request) {
     });
     await transferCompanionMemoriesToOwner(user.id, companion.id);
 
-    const origin = publicOrigin(request);
+    const origin = publicOrigin();
+    if (!origin) {
+      console.error(
+        "[companion-email] Refusing magic link without a public NEXT_PUBLIC_SITE_URL",
+      );
+      return NextResponse.json(
+        { error: "The return link is not configured." },
+        { status: 503 },
+      );
+    }
     let emailSent = false;
     try {
       const returnUrl = await createCompanionMagicLink(

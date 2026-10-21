@@ -1,9 +1,11 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight, CakeSlice, Camera, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Camera, Eye, Sparkles } from "lucide-react";
 import { PetShowcase } from "@/components/pet/PetShowcase";
 import { MagicButton } from "@/components/MagicButton";
+import { ARIA_MEMORY_FUNNEL } from "@/components/home/offer";
 import { BRAND } from "@/lib/brand";
 
 export function Hero() {
@@ -17,30 +19,38 @@ export function Hero() {
         className="relative z-10 text-center lg:text-left"
       >
         <div className="magic-pill mb-7">
-          <Sparkles size={14} /> An AI fantasy companion experience
+          <Camera size={14} /> AI memory photo
         </div>
-        <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-[-.055em] sm:text-6xl lg:text-[76px]">
-          Your <span className="magic-text">Magical Companion</span> Is Waiting ✨
+        <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-[-.055em] sm:text-6xl lg:text-[72px]">
+          An AI memory photo with <span className="magic-text">Aria</span>
         </h1>
-        <p className="mx-auto mt-7 max-w-xl text-lg leading-8 text-indigo-100/60 lg:mx-0 lg:text-xl">
-          Discover the AI pet that was born from your stars.
+        <p className="mx-auto mt-7 max-w-xl text-lg leading-8 text-indigo-100/70 lg:mx-0 lg:text-xl">
+          Aria, your star dragon companion, joins your photo. See a preview,
+          then pay {ARIA_MEMORY_FUNNEL.priceLabel} once to unlock the HD image.
+          No subscription.
         </p>
-        <MagicButton href="/discover" className="mt-9">
-          Discover My Companion
+        <MagicButton href={ARIA_MEMORY_FUNNEL.startHref} className="mt-9">
+          {ARIA_MEMORY_FUNNEL.cta}
           <ArrowRight size={18} className="transition group-hover:translate-x-1" />
         </MagicButton>
-        <p className="mt-4 text-xs font-medium text-brand-gold/70">
-          Your first companion is free
+        <p className="mt-4 text-sm leading-6 text-white/50">
+          Next: your birthday, so Aria&apos;s star form can meet you.
         </p>
-        <div
-          className="mx-auto mt-7 flex w-full max-w-[260px] flex-col items-center gap-2 rounded-2xl border border-white/[.08] bg-white/[.035] px-4 py-3 text-left backdrop-blur-md sm:w-fit sm:max-w-none sm:flex-row sm:gap-3 lg:mx-0"
-          aria-label="From birthday to companion birth to AI memories"
+        <Link
+          href={ARIA_MEMORY_FUNNEL.studioHref}
+          className="mt-3 inline-block text-sm text-white/45 underline-offset-4 transition hover:text-brand-gold hover:underline"
         >
-          <JourneyStep icon={<CakeSlice size={15} />} label="Birthday" />
+          Already saved Aria? Open the memory studio
+        </Link>
+        <div
+          className="mx-auto mt-7 flex w-full max-w-[280px] flex-col items-center gap-2 rounded-2xl border border-white/[.08] bg-white/[.035] px-4 py-3 text-left backdrop-blur-md sm:w-fit sm:max-w-none sm:flex-row sm:gap-3 lg:mx-0"
+          aria-label="Create a memory, see a preview, then pay once for the HD image"
+        >
+          <JourneyStep icon={<Camera size={15} />} label="Create" />
           <ArrowRight className="shrink-0 rotate-90 text-brand-gold/45 sm:rotate-0" size={14} />
-          <JourneyStep icon={<Sparkles size={15} />} label="Companion Birth" />
+          <JourneyStep icon={<Eye size={15} />} label="Preview" />
           <ArrowRight className="shrink-0 rotate-90 text-brand-gold/45 sm:rotate-0" size={14} />
-          <JourneyStep icon={<Camera size={15} />} label="AI Memories" />
+          <JourneyStep icon={<Sparkles size={15} />} label="Pay once for HD" />
         </div>
       </motion.div>
       <motion.div
@@ -53,7 +63,7 @@ export function Hero() {
           petImage="/pets/aria/aria-transparent.png"
           petName={BRAND.mascot.name}
           rarity="Legendary"
-          element={BRAND.mascot.species}
+          element="Star dragon"
         />
       </motion.div>
     </section>

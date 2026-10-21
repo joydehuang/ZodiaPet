@@ -75,6 +75,45 @@ export function createCompanionStory(
   return `The stars noticed the light of ${guidingLight} within you long before you arrived here. ${companion.name} followed that hidden glow across enchanted skies and sleeping worlds, always knowing it would lead to you. The moment your paths crossed, ${companion.name} chose you—and your journey together began.`;
 }
 
+/**
+ * Visitors who skip the birthday ritual still need a real Aria.
+ * Fire Form matches the golden star-dragon artwork and the brand's
+ * cosmic-fire identity. Aries is the zodiac anchor so later loads keep
+ * Fire Form: companion normalization derives the element from zodiac.
+ * The id is per visitor. A shared pet id would let one email restore
+ * reassign every memory stored under that id.
+ */
+export const DEFAULT_ARIA_STAR_FORM: AriaElement = "Fire";
+export const DEFAULT_ARIA_ZODIAC = "Aries";
+
+export function createDefaultAriaCompanion(
+  id = `zc_${crypto.randomUUID().replace(/-/g, "")}`,
+): GeneratedCompanion {
+  const aria = COMPANIONS.find((template) => template.key === "aria");
+  if (!aria) throw new Error("Aria's identity is missing.");
+  const affinity = getZodiacElement(DEFAULT_ARIA_ZODIAC);
+  if (affinity.element !== DEFAULT_ARIA_STAR_FORM) {
+    throw new Error("Default Aria star form does not match its zodiac.");
+  }
+  return {
+    ...aria,
+    id,
+    birthDate: "",
+    zodiac: affinity.zodiac,
+    birthdayNumber: 1,
+    rarity: "Legendary",
+    starForm: affinity.element,
+    formName: affinity.ariaForm.formName,
+    formDescription: affinity.ariaForm.description,
+    formBackgroundImage: affinity.ariaForm.backgroundImage,
+    story: createCompanionStory({
+      ...aria,
+      starForm: affinity.element,
+    }),
+    created_at: new Date().toISOString(),
+  };
+}
+
 export function generateCompanion(input: BirthDateInput): GeneratedCompanion {
   validateBirthDate(input);
   const birthDate = `${input.year}-${String(input.month).padStart(2, "0")}-${String(

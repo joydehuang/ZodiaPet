@@ -17,9 +17,13 @@ import { SceneSelector } from "@/components/memory/SceneSelector";
 import { AriaFormDisplay } from "@/components/pet/AriaFormDisplay";
 import { AriaElement } from "@/data/aria-forms";
 import {
+  ensureAriaForMemoryStudio,
   getOrCreateMvpUserId,
-  getSavedCompanion,
 } from "@/lib/companion-storage";
+import {
+  createDefaultAriaCompanion,
+  GeneratedCompanion,
+} from "@/lib/pet/generator";
 import { MemoryMediaType, SCENES, SceneType } from "@/lib/memory";
 import { getZodiacElement } from "@/lib/pet/zodiac-element";
 
@@ -45,6 +49,23 @@ type MemoryQuota = {
   claimed: number;
   remaining: number;
 };
+
+function toMemoryCompanion(companion: GeneratedCompanion): MemoryCompanion {
+  return {
+    id: companion.id,
+    name: companion.name,
+    species: companion.species,
+    traits: [...companion.traits],
+    image: companion.image,
+    imagePosition: companion.imagePosition,
+    imageFilter: companion.imageFilter,
+    zodiac: companion.zodiac,
+    starForm: companion.starForm,
+    formName: companion.formName,
+    formDescription: companion.formDescription,
+    formBackgroundImage: companion.formBackgroundImage,
+  };
+}
 
 function normalizePersistedCompanion(value: Record<string, unknown>): MemoryCompanion | null {
   const id = value.id;
@@ -126,23 +147,14 @@ export default function MemoryCreatePage() {
           }
         }
 
-        const saved = getSavedCompanion();
-        if (active && saved) {
-          setCompanion({
-            id: saved.companion.id,
-            name: saved.companion.name,
-            species: saved.companion.species,
-            traits: [...saved.companion.traits],
-            image: saved.companion.image,
-            imagePosition: saved.companion.imagePosition,
-            imageFilter: saved.companion.imageFilter,
-            zodiac: saved.companion.zodiac,
-            starForm: saved.companion.starForm,
-            formName: saved.companion.formName,
-            formDescription: saved.companion.formDescription,
-            formBackgroundImage: saved.companion.formBackgroundImage,
-          });
+        let next: GeneratedCompanion | null = null;
+        try {
+          next = ensureAriaForMemoryStudio()?.companion ?? null;
+        } catch {
+          next = null;
         }
+        if (!next) next = createDefaultAriaCompanion();
+        if (active) setCompanion(toMemoryCompanion(next));
       } catch (reason) {
         if (active) {
           setError(
@@ -303,7 +315,7 @@ export default function MemoryCreatePage() {
         <section className="mt-14">
           <Step number="1" title="Choose Your Magical Moment" />
           <p className="mt-3 max-w-2xl text-sm leading-6 text-white/45">
-            Your stars awakened {companion.name}&apos;s {companion.formName}. Now choose the moment you want to share together.
+            {companion.name} is here in {companion.formName}. Choose the moment you want to share together.
           </p>
           <div className="mt-6">
             <SceneSelector selected={scene} onSelect={setScene} />

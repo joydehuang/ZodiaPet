@@ -1,7 +1,6 @@
 "use client";
 
 import { motion } from "framer-motion";
-import Link from "next/link";
 import { ArrowRight, Camera, Eye, Sparkles } from "lucide-react";
 import { PetShowcase } from "@/components/pet/PetShowcase";
 import { MagicButton } from "@/components/MagicButton";
@@ -34,14 +33,8 @@ export function Hero() {
           <ArrowRight size={18} className="transition group-hover:translate-x-1" />
         </MagicButton>
         <p className="mt-4 text-sm leading-6 text-white/50">
-          Next: your birthday, so Aria&apos;s star form can meet you.
+          Next: upload a photo and choose a scene. Aria is ready.
         </p>
-        <Link
-          href={ARIA_MEMORY_FUNNEL.studioHref}
-          className="mt-3 inline-block text-sm text-white/45 underline-offset-4 transition hover:text-brand-gold hover:underline"
-        >
-          Already saved Aria? Open the memory studio
-        </Link>
         <div
           className="mx-auto mt-7 flex w-full max-w-[280px] flex-col items-center gap-2 rounded-2xl border border-white/[.08] bg-white/[.035] px-4 py-3 text-left backdrop-blur-md sm:w-fit sm:max-w-none sm:flex-row sm:gap-3 lg:mx-0"
           aria-label="Create a memory, see a preview, then pay once for the HD image"

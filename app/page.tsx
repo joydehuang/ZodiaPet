@@ -56,7 +56,7 @@ export default function Home() {
             index={0}
             icon={<Camera size={22} />}
             title="1. Create"
-            description="Share your birthday, add a photo, and pick a scene. Aria, the star dragon, joins you in the picture."
+            description="Add a photo and pick a scene. Aria, the star dragon, joins you in the picture."
           />
           <FeatureCard
             index={1}

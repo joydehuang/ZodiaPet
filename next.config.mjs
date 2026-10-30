@@ -1,14 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Next.js would 308 "/beads/" and "/id-photo/" to the no-slash form.
-  // Relative CSS/JS in those static pages only resolve when the browser URL
-  // keeps the trailing slash, so the default slash redirect is reimplemented
-  // for every path except /beads/ and /id-photo/.
+  // Next.js would 308 "/beads/", "/id-photo/", "/resume/", and "/invite/"
+  // to the no-slash form. Relative CSS/JS in those static pages only resolve
+  // when the browser URL keeps the trailing slash, so the default slash
+  // redirect is reimplemented for every path except those four.
   skipTrailingSlashRedirect: true,
   async redirects() {
     return [
       {
-        source: "/:path((?!beads/|id-photo/).+)/",
+        source: "/:path((?!beads/|id-photo/|resume/|invite/).+)/",
         destination: "/:path",
         permanent: true,
       },
@@ -18,6 +18,8 @@ const nextConfig = {
     return [
       { source: "/beads/", destination: "/beads/index.html" },
       { source: "/id-photo/", destination: "/id-photo/index.html" },
+      { source: "/resume/", destination: "/resume/index.html" },
+      { source: "/invite/", destination: "/invite/index.html" },
     ];
   },
 };

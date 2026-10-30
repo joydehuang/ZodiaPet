@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#FF5A7A" />
+  <meta name="description" content="证件照秒修 · 换底色 · 标准尺寸 · 本地处理" />
+  <title>证件照秒修 · 可爱豆豆</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="hero-card card">
+      <div class="hero-top">
+        <div class="brand-row">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="brand-name">可爱豆豆 · 证件照秒修</span>
+        </div>
+        <div class="hero-mascot" aria-hidden="true">📸✨</div>
+      </div>
+      <h1>自拍一键变证件照 💕</h1>
+      <p class="hero-desc">上传照片 → 换白/蓝/红底 → 选一寸二寸 → 下载 PNG。全程浏览器本地处理～</p>
+    </header>
+
+    <section class="card gate-card" id="gateCard">
+      <div class="card-head">
+        <h2>🔑 解锁完整功能</h2>
+      </div>
+      <p class="gate-hint" id="gateHint">付款后卖家私信发访问码。未解锁可浏览界面，但<strong>不能导出下载</strong>。</p>
+      <div class="gate-row">
+        <input type="text" id="accessCodeInput" class="cute-input" placeholder="输入访问码" maxlength="16" autocomplete="off" spellcheck="false" />
+        <button type="button" class="btn btn-soft" id="btnUnlock">解锁</button>
+      </div>
+      <p class="gate-status" id="gateStatus" hidden></p>
+    </section>
+
+    <section class="card" id="uploadCard">
+      <div class="card-head">
+        <h2>📷 上传照片</h2>
+        <span class="card-step">下一步换底色</span>
+      </div>
+      <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="选择或拖入图片">
+        <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" hidden />
+        <div class="drop-inner">
+          <div class="drop-emoji" aria-hidden="true">🧑‍💼</div>
+          <p class="drop-title">选一张正面自拍或证件照</p>
+          <p class="hint">支持 PNG / JPG / WebP · 建议正脸、光线均匀</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="btnPickImage">上传图片</button>
+      <div class="source-preview" id="sourcePreview" hidden>
+        <img id="sourceThumb" alt="已选图片预览" />
+        <div class="source-meta">
+          <span id="sourceDim"></span>
+          <button type="button" class="btn btn-outline btn-sm" id="btnReselect">重新选图</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="controlsCard">
+      <div class="card-head">
+        <h2>🎀 制作证件照</h2>
+      </div>
+
+      <div class="opt-block">
+        <div class="opt-label">
+          <span>底色</span>
+          <em class="opt-default">常用报名底</em>
+        </div>
+        <div class="bg-swatch-row" role="group" aria-label="底色">
+          <button type="button" class="bg-swatch is-active" data-bg="white">
+            <span class="chip-color" style="background:#FFFFFF"></span>
+            白底
+          </button>
+          <button type="button" class="bg-swatch" data-bg="blue">
+            <span class="chip-color" style="background:#438EDB"></span>
+            蓝底
+          </button>
+          <button type="button" class="bg-swatch" data-bg="red">
+            <span class="chip-color" style="background:#D9001B"></span>
+            红底
+          </button>
+        </div>
+      </div>
+
+      <div class="opt-block">
+        <div class="opt-label">
+          <span>标准尺寸</span>
+          <em class="opt-default">300 DPI 中国常用</em>
+        </div>
+        <div class="seg" role="group" aria-label="标准尺寸" data-group="size">
+          <button type="button" class="seg-btn is-active is-red" data-value="one_inch">
+            一寸
+            <small>25×35mm · 295×413</small>
+          </button>
+          <button type="button" class="seg-btn" data-value="two_inch">
+            二寸
+            <small>35×49mm · 413×579</small>
+          </button>
+          <button type="button" class="seg-btn" data-value="small_two">
+            简历小二寸
+            <small>33×48mm · 390×567</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="opt-block">
+        <div class="opt-label">
+          <span>抠图方式</span>
+          <em class="opt-default">优先 AI 本地抠图</em>
+        </div>
+        <div class="seg seg-2" role="group" aria-label="抠图方式" data-group="cutMode">
+          <button type="button" class="seg-btn is-active is-green" data-value="ai">AI 人像抠图</button>
+          <button type="button" class="seg-btn" data-value="simple">简易去底（快）</button>
+        </div>
+      </div>
+
+      <div class="opt-block">
+        <div class="opt-label">
+          <span>微调</span>
+          <em class="opt-default">可选</em>
+        </div>
+        <div class="slider-block">
+          <div class="opt-label" style="margin-bottom:4px;font-size:0.82rem;font-weight:600;">
+            <span>亮度</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="brightness" min="-40" max="40" value="0" />
+            <span class="slider-val" id="brightnessVal">0</span>
+          </div>
+        </div>
+        <div class="slider-block">
+          <div class="opt-label" style="margin-bottom:4px;font-size:0.82rem;font-weight:600;">
+            <span>对比度</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="contrast" min="-40" max="40" value="0" />
+            <span class="slider-val" id="contrastVal">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ready-box" id="readyBox">
+        <div class="ready-title">准备生成</div>
+        <div class="ready-tags" id="readyTags">
+          <span class="tag">白底</span>
+          <span class="tag">一寸 295×413</span>
+          <span class="tag">AI 抠图</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-block btn-xl" id="btnGenerate">生成证件照 💕</button>
+      <div class="progress-bar" id="progressBar" aria-hidden="true"><span id="progressFill"></span></div>
+      <p class="status-line" id="statusLine"></p>
+      <p class="lock-tip" id="genLockTip" hidden>🔒 付款后卖家私信发访问码，解锁后才能下载哦～</p>
+    </section>
+
+    <section class="card" id="resultCard" hidden>
+      <div class="card-head">
+        <h2>📐 预览</h2>
+        <span class="badge" id="resultBadge">一寸</span>
+      </div>
+      <div class="preview-wrap">
+        <canvas id="previewCanvas"></canvas>
+      </div>
+      <div class="meta-row" id="metaRow"></div>
+      <div class="export-row">
+        <button type="button" class="btn btn-primary btn-block" id="btnExportPng">下载 PNG</button>
+        <button type="button" class="btn btn-outline btn-block" id="btnRegen">用当前参数重做</button>
+      </div>
+      <p class="lock-tip" id="dlLockTip" hidden>🔒 付款后卖家私信发访问码，解锁后才能下载～</p>
+    </section>
+
+    <section class="card note-card">
+      <div class="card-head"><h2>📝 使用说明</h2></div>
+      <ul class="note-list">
+        <li>尺寸按常见中国标准（约 300 DPI）：一寸 25×35mm、二寸 35×49mm、简历小二寸 33×48mm。</li>
+        <li>AI 抠图首次会下载模型（约数十 MB），之后浏览器会缓存；网络差可用「简易去底」。</li>
+        <li>图片在浏览器本地处理，不会上传到服务器。</li>
+        <li>换装功能暂未开放（占位），请穿符合要求的衣服自拍。</li>
+        <li>最终能否过审以招考/办证单位要求为准，复杂发丝或强光可能需人工微调。</li>
+      </ul>
+    </section>
+
+    <footer class="app-footer">
+      <p>🩷 可爱豆豆 · 证件照秒修 · 仅供个人报名参考</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

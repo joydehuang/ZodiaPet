@@ -3,91 +3,198 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#ff6b9d" />
-  <title>拼豆图纸生成器</title>
+  <meta name="theme-color" content="#FF5A7A" />
+  <meta name="description" content="把照片变成拼豆图纸 · 品牌色卡 · 配色清单" />
+  <title>拼豆图纸生成器 · 可爱豆豆</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="app-header">
-    <h1>拼豆图纸生成器</h1>
-    <p class="subtitle">上传图片 → 生成图纸与配色清单</p>
-  </header>
+  <div class="page">
+    <!-- 顶部品牌条 -->
+    <header class="hero-card card">
+      <div class="hero-top">
+        <div class="brand-row">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="brand-name">可爱豆豆 · 拼豆图纸</span>
+        </div>
+        <div class="hero-mascot" aria-hidden="true">
+          <span class="bead-stack">🩷💛💚</span>
+        </div>
+      </div>
+      <h1>把照片变成拼豆图纸 ✨</h1>
+      <p class="hero-desc">选照片、定尺寸、挑品牌色卡——一次生成格子图和配色清单～</p>
+    </header>
 
-  <main class="app-main">
-    <section class="panel upload-panel">
+    <!-- 访问码门禁 -->
+    <section class="card gate-card" id="gateCard">
+      <div class="card-head">
+        <h2>🔑 解锁完整功能</h2>
+      </div>
+      <p class="gate-hint" id="gateHint">付款后卖家私信发访问码。未解锁可浏览界面、试示例，但<strong>不能生成 / 下载</strong>图纸。</p>
+      <div class="gate-row">
+        <input type="text" id="accessCodeInput" class="cute-input" placeholder="输入访问码" maxlength="16" autocomplete="off" spellcheck="false" />
+        <button type="button" class="btn btn-soft" id="btnUnlock">解锁</button>
+      </div>
+      <p class="gate-status" id="gateStatus" hidden></p>
+    </section>
+
+    <!-- 上传 -->
+    <section class="card" id="uploadCard">
+      <div class="card-head">
+        <h2>📷 上传图片</h2>
+        <span class="card-step">下一步调参数</span>
+      </div>
       <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="选择或拖入图片">
         <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
         <div class="drop-inner">
-          <span class="drop-icon" aria-hidden="true">📷</span>
-          <p><strong>点击选择图片</strong>或拖到此处</p>
-          <p class="hint">支持 PNG / JPG / WebP，建议清晰、背景干净的图</p>
+          <div class="drop-beads" aria-hidden="true"><span class="dot red"></span><span class="dot green"></span><span class="dot pink"></span></div>
+          <p class="drop-title">选一张照片开始生成</p>
+          <p class="hint">支持 PNG / JPG / WebP · 建议清晰、背景干净</p>
         </div>
       </div>
+      <button type="button" class="btn btn-primary btn-block" id="btnPickImage">上传图片</button>
       <div class="demo-row">
-        <span class="demo-label">试试示例：</span>
-        <button type="button" class="btn btn-ghost" data-demo="heart">爱心</button>
-        <button type="button" class="btn btn-ghost" data-demo="star">星星</button>
-        <button type="button" class="btn btn-ghost" data-demo="cat">小猫脸</button>
+        <span class="demo-label">先玩示例：</span>
+        <button type="button" class="chip" data-demo="heart">💕 爱心</button>
+        <button type="button" class="chip" data-demo="star">⭐ 星星</button>
+        <button type="button" class="chip" data-demo="cat">🐱 小猫</button>
+      </div>
+      <div class="source-preview" id="sourcePreview" hidden>
+        <img id="sourceThumb" alt="已选图片预览" />
+        <div class="source-meta">
+          <span id="sourceDim"></span>
+          <button type="button" class="btn btn-outline btn-sm" id="btnReselect">重新选图</button>
+        </div>
       </div>
     </section>
 
-    <section class="panel controls-panel" id="controlsPanel" hidden>
-      <h2>参数</h2>
-      <div class="control-grid">
-        <label class="control">
-          <span>横向珠数 <em id="gridWidthVal">40</em></span>
-          <input type="range" id="gridWidth" min="16" max="80" value="40" step="1" />
-        </label>
-        <label class="control">
-          <span>亮度 <em id="brightnessVal">0</em></span>
-          <input type="range" id="brightness" min="-50" max="50" value="0" step="1" />
-        </label>
-        <label class="control">
-          <span>对比度 <em id="contrastVal">0</em></span>
-          <input type="range" id="contrast" min="-50" max="50" value="0" step="1" />
-        </label>
-        <label class="control">
-          <span>最多颜色数 <em id="maxColorsVal">不限</em></span>
-          <input type="range" id="maxColors" min="4" max="60" value="60" step="1" />
-        </label>
-        <label class="control check">
-          <input type="checkbox" id="transparentBg" checked />
-          <span>接近白色当透明（不占珠）</span>
-        </label>
-        <label class="control check">
-          <input type="checkbox" id="showGrid" checked />
-          <span>显示格子线</span>
-        </label>
+    <!-- 参数 -->
+    <section class="card" id="controlsCard">
+      <div class="card-head">
+        <h2>🎀 制作图纸</h2>
       </div>
-      <div class="action-row">
-        <button type="button" class="btn btn-primary" id="btnGenerate">生成图纸</button>
-        <button type="button" class="btn btn-secondary" id="btnReset" hidden>换图</button>
+
+      <div class="opt-block">
+        <div class="opt-label">
+          <span>豆板尺寸</span>
+          <em class="opt-default">默认 52×52</em>
+        </div>
+        <div class="seg" role="group" aria-label="豆板尺寸" data-group="boardSize">
+          <button type="button" class="seg-btn" data-value="32">32×32</button>
+          <button type="button" class="seg-btn is-active is-red" data-value="52">52×52</button>
+          <button type="button" class="seg-btn" data-value="78">78×78</button>
+        </div>
       </div>
+
+      <div class="opt-block">
+        <div class="opt-label">
+          <span>颜色数量</span>
+          <em class="opt-default">默认 32色</em>
+        </div>
+        <div class="seg" role="group" aria-label="颜色数量" data-group="colorCount">
+          <button type="button" class="seg-btn" data-value="16">16色</button>
+          <button type="button" class="seg-btn is-active is-red" data-value="32">32色</button>
+          <button type="button" class="seg-btn" data-value="64">64色</button>
+        </div>
+      </div>
+
+      <div class="opt-block">
+        <div class="opt-label">
+          <span>品牌色卡</span>
+          <em class="opt-default">默认 MARD</em>
+        </div>
+        <div class="seg" role="group" aria-label="品牌色卡" data-group="brand">
+          <button type="button" class="seg-btn is-active is-green" data-value="MARD">MARD</button>
+          <button type="button" class="seg-btn" data-value="Hama">Hama</button>
+          <button type="button" class="seg-btn" data-value="Nabbi">Nabbi</button>
+        </div>
+      </div>
+
+      <div class="opt-block">
+        <div class="opt-label">
+          <span>背景处理</span>
+          <em class="opt-default">默认 简化背景</em>
+        </div>
+        <div class="seg" role="group" aria-label="背景处理" data-group="bgMode">
+          <button type="button" class="seg-btn" data-value="keep">保留背景</button>
+          <button type="button" class="seg-btn is-active is-green" data-value="simplify">简化背景</button>
+          <button type="button" class="seg-btn" data-value="white">白底</button>
+        </div>
+      </div>
+
+      <div class="ready-box" id="readyBox">
+        <div class="ready-title">准备生成</div>
+        <div class="ready-tags" id="readyTags">
+          <span class="tag">52×52</span>
+          <span class="tag">32色</span>
+          <span class="tag">MARD</span>
+          <span class="tag">简化背景</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-block btn-xl" id="btnGenerate">开始生成 💕</button>
+      <p class="lock-tip" id="genLockTip" hidden>🔒 付款后卖家私信发访问码，解锁后才能生成哦～</p>
     </section>
 
-    <section class="panel preview-panel" id="previewPanel" hidden>
-      <h2>预览</h2>
+    <!-- 图纸结果 -->
+    <section class="card" id="resultCard" hidden>
+      <div class="card-head">
+        <h2>📐 图纸</h2>
+      </div>
       <div class="preview-wrap">
         <canvas id="previewCanvas"></canvas>
       </div>
-      <p class="stats" id="statsLine"></p>
-      <div class="export-row">
-        <button type="button" class="btn btn-primary" id="btnExportPng">下载图纸 PNG</button>
-        <button type="button" class="btn btn-secondary" id="btnExportCsv">下载配色 CSV</button>
-        <button type="button" class="btn btn-secondary" id="btnExportTxt">下载购物清单 TXT</button>
+      <div class="toggle-row">
+        <label class="cute-toggle">
+          <input type="checkbox" id="showGrid" checked />
+          <span class="toggle-ui"></span>
+          <span>网格线</span>
+        </label>
+        <label class="cute-toggle">
+          <input type="checkbox" id="showRulers" checked />
+          <span class="toggle-ui"></span>
+          <span>全标标尺</span>
+        </label>
       </div>
+      <div class="export-row">
+        <button type="button" class="btn btn-primary btn-block" id="btnExportPng">下载图纸 PNG</button>
+        <button type="button" class="btn btn-outline btn-block" id="btnExportCsv">下载配色 CSV</button>
+        <button type="button" class="btn btn-outline btn-block" id="btnExportTxt">下载购物清单 TXT</button>
+      </div>
+      <p class="lock-tip" id="dlLockTip" hidden>🔒 付款后卖家私信发访问码，解锁后才能下载～</p>
     </section>
 
-    <section class="panel legend-panel" id="legendPanel" hidden>
-      <h2>配色表 <span class="badge" id="colorCountBadge">0 色</span></h2>
+    <!-- 统计 -->
+    <section class="stats-grid" id="statsGrid" hidden>
+      <div class="stat-card"><div class="stat-label">总颗数</div><div class="stat-value" id="statTotal">0</div></div>
+      <div class="stat-card"><div class="stat-label">颜色数</div><div class="stat-value" id="statColors">0</div></div>
+      <div class="stat-card"><div class="stat-label">尺寸</div><div class="stat-value" id="statSize">—</div></div>
+      <div class="stat-card"><div class="stat-label">品牌色卡</div><div class="stat-value" id="statBrand">MARD</div></div>
+    </section>
+
+    <!-- 用豆清单 -->
+    <section class="card" id="legendCard" hidden>
+      <div class="card-head">
+        <h2>🧺 用豆清单</h2>
+        <span class="badge" id="colorCountBadge">0 色</span>
+      </div>
       <div id="legendList" class="legend-list"></div>
     </section>
-  </main>
 
-  <footer class="app-footer">
-    <p>仅处理您上传的图片，全部在浏览器本地完成，不上传服务器。</p>
-    <p>请勿使用他人版权角色图商用；建议买家提供自有照片或原创简笔画。</p>
-  </footer>
+    <!-- 说明 -->
+    <section class="card note-card">
+      <div class="card-head"><h2>📝 生成说明</h2></div>
+      <ul class="note-list">
+        <li>色号为<strong>参考色卡</strong>近似映射，实物拼豆颜色可能有偏差。</li>
+        <li>图纸在浏览器本地生成，图片不会上传服务器。</li>
+        <li>请使用自有照片或原创简笔画；请勿用他人版权角色图商用。</li>
+      </ul>
+    </section>
+
+    <footer class="app-footer">
+      <p>🩷 可爱豆豆 · 仅供个人拼豆参考</p>
+    </footer>
+  </div>
 
   <script src="palette.js"></script>
   <script src="app.js"></script>

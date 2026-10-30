@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ff6b9d" />
+  <title>拼豆图纸生成器</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>拼豆图纸生成器</h1>
+    <p class="subtitle">上传图片 → 生成图纸与配色清单</p>
+  </header>
+
+  <main class="app-main">
+    <section class="panel upload-panel">
+      <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="选择或拖入图片">
+        <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+        <div class="drop-inner">
+          <span class="drop-icon" aria-hidden="true">📷</span>
+          <p><strong>点击选择图片</strong>或拖到此处</p>
+          <p class="hint">支持 PNG / JPG / WebP，建议清晰、背景干净的图</p>
+        </div>
+      </div>
+      <div class="demo-row">
+        <span class="demo-label">试试示例：</span>
+        <button type="button" class="btn btn-ghost" data-demo="heart">爱心</button>
+        <button type="button" class="btn btn-ghost" data-demo="star">星星</button>
+        <button type="button" class="btn btn-ghost" data-demo="cat">小猫脸</button>
+      </div>
+    </section>
+
+    <section class="panel controls-panel" id="controlsPanel" hidden>
+      <h2>参数</h2>
+      <div class="control-grid">
+        <label class="control">
+          <span>横向珠数 <em id="gridWidthVal">40</em></span>
+          <input type="range" id="gridWidth" min="16" max="80" value="40" step="1" />
+        </label>
+        <label class="control">
+          <span>亮度 <em id="brightnessVal">0</em></span>
+          <input type="range" id="brightness" min="-50" max="50" value="0" step="1" />
+        </label>
+        <label class="control">
+          <span>对比度 <em id="contrastVal">0</em></span>
+          <input type="range" id="contrast" min="-50" max="50" value="0" step="1" />
+        </label>
+        <label class="control">
+          <span>最多颜色数 <em id="maxColorsVal">不限</em></span>
+          <input type="range" id="maxColors" min="4" max="60" value="60" step="1" />
+        </label>
+        <label class="control check">
+          <input type="checkbox" id="transparentBg" checked />
+          <span>接近白色当透明（不占珠）</span>
+        </label>
+        <label class="control check">
+          <input type="checkbox" id="showGrid" checked />
+          <span>显示格子线</span>
+        </label>
+      </div>
+      <div class="action-row">
+        <button type="button" class="btn btn-primary" id="btnGenerate">生成图纸</button>
+        <button type="button" class="btn btn-secondary" id="btnReset" hidden>换图</button>
+      </div>
+    </section>
+
+    <section class="panel preview-panel" id="previewPanel" hidden>
+      <h2>预览</h2>
+      <div class="preview-wrap">
+        <canvas id="previewCanvas"></canvas>
+      </div>
+      <p class="stats" id="statsLine"></p>
+      <div class="export-row">
+        <button type="button" class="btn btn-primary" id="btnExportPng">下载图纸 PNG</button>
+        <button type="button" class="btn btn-secondary" id="btnExportCsv">下载配色 CSV</button>
+        <button type="button" class="btn btn-secondary" id="btnExportTxt">下载购物清单 TXT</button>
+      </div>
+    </section>
+
+    <section class="panel legend-panel" id="legendPanel" hidden>
+      <h2>配色表 <span class="badge" id="colorCountBadge">0 色</span></h2>
+      <div id="legendList" class="legend-list"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>仅处理您上传的图片，全部在浏览器本地完成，不上传服务器。</p>
+    <p>请勿使用他人版权角色图商用；建议买家提供自有照片或原创简笔画。</p>
+  </footer>
+
+  <script src="palette.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

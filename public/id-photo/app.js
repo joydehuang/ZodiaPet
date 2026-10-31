@@ -261,6 +261,189 @@
     return fn;
   }
 
+  /** Estimate background RGB from image corners / border samples */
+  function estimateBorderBg(data, w, h) {
+    function sample(x, y) {
+      const i = (y * w + x) * 4;
+      return { r: data[i], g: data[i + 1], b: data[i + 2] };
+    }
+    const pts = [
+      sample(2, 2),
+      sample(w - 3, 2),
+      sample(2, h - 3),
+      sample(w - 3, h - 3),
+      sample(Math.floor(w / 2), 2),
+      sample(2, Math.floor(h / 2)),
+      sample(w - 3, Math.floor(h / 2)),
+      sample(Math.floor(w / 2), h - 3),
+    ];
+    return {
+      r: Math.round(pts.reduce((s, p) => s + p.r, 0) / pts.length),
+      g: Math.round(pts.reduce((s, p) => s + p.g, 0) / pts.length),
+      b: Math.round(pts.reduce((s, p) => s + p.b, 0) / pts.length),
+    };
+  }
+
+  /**
+   * Harden soft matte + remove background color bleed from semi-transparent pixels.
+   * Fixes washed-out fair skin when cutout is composited onto white/light BG.
+   */
+  function hardenMatteAndDecontaminate(imageData, bgRgb) {
+    const d = imageData.data;
+    const w = imageData.width;
+    const h = imageData.height;
+    const br = bgRgb ? bgRgb.r : 255;
+    const bg = bgRgb ? bgRgb.g : 255;
+    const bb = bgRgb ? bgRgb.b : 255;
+
+    for (let i = 0; i < d.length; i += 4) {
+      let a = d[i + 3];
+      if (a < 18) {
+        d[i] = 0;
+        d[i + 1] = 0;
+        d[i + 2] = 0;
+        d[i + 3] = 0;
+        continue;
+      }
+      // Push soft interior toward fully opaque — keeps face solid on white BG
+      if (a >= 96) {
+        a = 255;
+      } else if (a >= 40) {
+        // Smooth ramp 40..96 → ~140..255
+        a = Math.round(140 + ((a - 40) / 56) * 115);
+      }
+      a = clamp(a, 0, 255);
+      const aa = a / 255;
+
+      // Color decontamination: undo bg mixed into RGB by soft matte / light wall
+      let r = d[i];
+      let g = d[i + 1];
+      let b = d[i + 2];
+      if (aa > 0.02 && aa < 0.999) {
+        r = (r - br * (1 - aa)) / aa;
+        g = (g - bg * (1 - aa)) / aa;
+        b = (b - bb * (1 - aa)) / aa;
+      }
+      d[i] = clamp(r, 0, 255);
+      d[i + 1] = clamp(g, 0, 255);
+      d[i + 2] = clamp(b, 0, 255);
+      d[i + 3] = a;
+    }
+
+    // Second pass: flood-fill-ish protect — any nearly-opaque neighbor cluster
+    // already handled by harden. Optional hole fill for tiny transparent speckles
+    // inside the subject (common when fair skin ≈ white wall).
+    const alpha = new Uint8Array(w * h);
+    for (let p = 0; p < w * h; p++) alpha[p] = d[p * 4 + 3];
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const p = y * w + x;
+        if (alpha[p] >= 40) continue;
+        let opaqueN = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            if (alpha[(y + dy) * w + (x + dx)] >= 200) opaqueN++;
+          }
+        }
+        // Surrounded by solid subject → treat as subject hole (keep original RGB)
+        if (opaqueN >= 6) {
+          const i = p * 4;
+          d[i + 3] = 255;
+        }
+      }
+    }
+  }
+
+  /** Apply grayscale/alpha mask image onto source RGB at working resolution */
+  function applyMaskToSource(srcImg, maskImg, maxSide) {
+    const w0 = srcImg.naturalWidth || srcImg.width;
+    const h0 = srcImg.naturalHeight || srcImg.height;
+    const scale = Math.min(1, maxSide / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * scale));
+    const h = Math.max(1, Math.round(h0 * scale));
+
+    const srcC = document.createElement("canvas");
+    srcC.width = w;
+    srcC.height = h;
+    const sctx = srcC.getContext("2d", { willReadFrequently: true });
+    sctx.drawImage(srcImg, 0, 0, w, h);
+    const srcData = sctx.getImageData(0, 0, w, h);
+    const bgEst = estimateBorderBg(srcData.data, w, h);
+
+    const maskC = document.createElement("canvas");
+    maskC.width = w;
+    maskC.height = h;
+    const mctx = maskC.getContext("2d", { willReadFrequently: true });
+    mctx.drawImage(maskImg, 0, 0, w, h);
+    const maskData = mctx.getImageData(0, 0, w, h);
+
+    const out = sctx.createImageData(w, h);
+    const od = out.data;
+    const sd = srcData.data;
+    const md = maskData.data;
+    for (let i = 0; i < od.length; i += 4) {
+      // Mask may be RGB or alpha; use max channel as coverage
+      const m = Math.max(md[i], md[i + 1], md[i + 2], md[i + 3]);
+      od[i] = sd[i];
+      od[i + 1] = sd[i + 1];
+      od[i + 2] = sd[i + 2];
+      od[i + 3] = m;
+    }
+    hardenMatteAndDecontaminate(out, bgEst);
+    sctx.putImageData(out, 0, 0);
+    return new Promise((resolve, reject) =>
+      srcC.toBlob(
+        (b) => (b ? loadImageFromBlob(b).then(resolve, reject) : reject(new Error("导出失败"))),
+        "image/png"
+      )
+    );
+  }
+
+  /** Fix already-produced RGBA foreground (when mask API unavailable) */
+  function refineForegroundCutout(fgImg, srcImg, maxSide) {
+    const w0 = srcImg.naturalWidth || srcImg.width;
+    const h0 = srcImg.naturalHeight || srcImg.height;
+    const scale = Math.min(1, maxSide / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * scale));
+    const h = Math.max(1, Math.round(h0 * scale));
+
+    const srcC = document.createElement("canvas");
+    srcC.width = w;
+    srcC.height = h;
+    const sctx = srcC.getContext("2d", { willReadFrequently: true });
+    sctx.drawImage(srcImg, 0, 0, w, h);
+    const srcData = sctx.getImageData(0, 0, w, h);
+    const bgEst = estimateBorderBg(srcData.data, w, h);
+
+    const fgC = document.createElement("canvas");
+    fgC.width = w;
+    fgC.height = h;
+    const fctx = fgC.getContext("2d", { willReadFrequently: true });
+    fctx.drawImage(fgImg, 0, 0, w, h);
+    const fgData = fctx.getImageData(0, 0, w, h);
+
+    // Prefer original RGB; keep FG alpha as matte
+    const out = fctx.createImageData(w, h);
+    const od = out.data;
+    const sd = srcData.data;
+    const fd = fgData.data;
+    for (let i = 0; i < od.length; i += 4) {
+      od[i] = sd[i];
+      od[i + 1] = sd[i + 1];
+      od[i + 2] = sd[i + 2];
+      od[i + 3] = fd[i + 3];
+    }
+    hardenMatteAndDecontaminate(out, bgEst);
+    fctx.putImageData(out, 0, 0);
+    return new Promise((resolve, reject) =>
+      fgC.toBlob(
+        (b) => (b ? loadImageFromBlob(b).then(resolve, reject) : reject(new Error("导出失败"))),
+        "image/png"
+      )
+    );
+  }
+
   async function simpleCutoutAsync(img) {
     const maxSide = 1280;
     const w0 = img.naturalWidth || img.width;
@@ -275,39 +458,41 @@
     ctx.drawImage(img, 0, 0, w, h);
     const imageData = ctx.getImageData(0, 0, w, h);
     const data = imageData.data;
+    const bg = estimateBorderBg(data, w, h);
 
-    function sample(x, y) {
-      const i = (y * w + x) * 4;
-      return { r: data[i], g: data[i + 1], b: data[i + 2] };
-    }
+    // Protect an elliptical center region (typical portrait) from being keyed out
+    // when subject skin is close to a light/white wall.
+    const cx = w / 2;
+    const cy = h * 0.42;
+    const rx = w * 0.34;
+    const ry = h * 0.42;
 
-    const corners = [
-      sample(2, 2),
-      sample(w - 3, 2),
-      sample(2, h - 3),
-      sample(w - 3, h - 3),
-      sample(Math.floor(w / 2), 2),
-      sample(2, Math.floor(h / 2)),
-      sample(w - 3, Math.floor(h / 2)),
-    ];
-    const bg = {
-      r: Math.round(corners.reduce((s, p) => s + p.r, 0) / corners.length),
-      g: Math.round(corners.reduce((s, p) => s + p.g, 0) / corners.length),
-      b: Math.round(corners.reduce((s, p) => s + p.b, 0) / corners.length),
-    };
-
-    const thr = 42;
-    for (let i = 0; i < data.length; i += 4) {
-      const dr = data[i] - bg.r;
-      const dg = data[i + 1] - bg.g;
-      const db = data[i + 2] - bg.b;
-      const dist = Math.sqrt(dr * dr + dg * dg + db * db);
-      if (dist < thr) {
-        data[i + 3] = 0;
-      } else if (dist < thr + 28) {
-        data[i + 3] = Math.round(((dist - thr) / 28) * 255);
+    const thr = 38;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const dr = data[i] - bg.r;
+        const dg = data[i + 1] - bg.g;
+        const db = data[i + 2] - bg.b;
+        const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+        const nx = (x - cx) / rx;
+        const ny = (y - cy) / ry;
+        const inPortrait = nx * nx + ny * ny <= 1;
+        if (inPortrait && dist < thr + 50) {
+          // Keep face/torso even if color ≈ background
+          data[i + 3] = 255;
+          continue;
+        }
+        if (dist < thr) {
+          data[i + 3] = 0;
+        } else if (dist < thr + 28) {
+          data[i + 3] = Math.round(((dist - thr) / 28) * 255);
+        } else {
+          data[i + 3] = 255;
+        }
       }
     }
+    hardenMatteAndDecontaminate(imageData, bg);
     ctx.putImageData(imageData, 0, 0);
     const blob = await new Promise((resolve, reject) =>
       c.toBlob((b) => (b ? resolve(b) : reject(new Error("导出失败"))), "image/png")
@@ -334,20 +519,41 @@
       const removeBg = await ensureRemoveBg();
       setStatus("AI 抠图中（首次需下载模型）…", "busy");
       setProgress(true, 20);
-      const blobIn = await imageToBlobForCutout(img, 1024);
+      const blobIn = await imageToBlobForCutout(img, 1280);
       setProgress(true, 35);
-      const blobOut = await removeBg(blobIn, {
-        model: "isnet_quint8",
-        output: { format: "image/png", type: "foreground" },
-        progress: (key, current, total) => {
-          if (!total) return;
-          const pct = 35 + Math.round((current / total) * 50);
-          setProgress(true, pct);
-          setStatus(`AI 抠图：${key || "处理中"}…`, "busy");
-        },
-      });
+      const progressCb = (pkey, current, total) => {
+        if (!total) return;
+        const pct = 35 + Math.round((current / total) * 45);
+        setProgress(true, pct);
+        setStatus(`AI 抠图：${pkey || "处理中"}…`, "busy");
+      };
+
+      let cut;
+      try {
+        // Prefer mask + original RGB — avoids washed skin from soft foreground mattes
+        const maskBlob = await removeBg(blobIn, {
+          model: "isnet_fp16",
+          output: { format: "image/png", type: "mask" },
+          progress: progressCb,
+        });
+        setProgress(true, 82);
+        setStatus("保留原图肤色、加固边缘…", "busy");
+        const maskImg = await loadImageFromBlob(maskBlob);
+        cut = await applyMaskToSource(img, maskImg, 1600);
+      } catch (maskErr) {
+        console.warn("mask path failed, refining foreground:", maskErr);
+        const fgBlob = await removeBg(blobIn, {
+          model: "isnet_fp16",
+          output: { format: "image/png", type: "foreground" },
+          progress: progressCb,
+        });
+        setProgress(true, 82);
+        setStatus("修复肤色过曝…", "busy");
+        const fgImg = await loadImageFromBlob(fgBlob);
+        cut = await refineForegroundCutout(fgImg, img, 1600);
+      }
+
       setProgress(true, 90);
-      const cut = await loadImageFromBlob(blobOut);
       state.cutoutImage = cut;
       state.cutoutSourceKey = key;
       return cut;
@@ -379,6 +585,40 @@
       d[i] = clamp(r, 0, 255);
       d[i + 1] = clamp(g, 0, 255);
       d[i + 2] = clamp(bl, 0, 255);
+    }
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  /**
+   * Pull back near-clipped highlights on the subject so fair skin does not
+   * disappear into a white ID background. Skips pure background pixels.
+   */
+  function recoverBlownHighlights(ctx, w, h, bgHex) {
+    const bg = hexToRgb(bgHex);
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const d = imageData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i];
+      const g = d[i + 1];
+      const b = d[i + 2];
+      // Skip pixels that are essentially the chosen background
+      if (
+        Math.abs(r - bg.r) < 3 &&
+        Math.abs(g - bg.g) < 3 &&
+        Math.abs(b - bg.b) < 3
+      ) {
+        continue;
+      }
+      const maxc = Math.max(r, g, b);
+      const minc = Math.min(r, g, b);
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      // Only touch very bright, low-saturation pixels (washed skin / glare)
+      if (lum < 225 || maxc - minc > 28) continue;
+      const t = clamp((lum - 225) / 30, 0, 1); // 0..1 how blown
+      const pull = 18 + t * 22; // pull toward warmer mid skin a bit
+      d[i] = clamp(r - pull * 0.85, 0, 255);
+      d[i + 1] = clamp(g - pull * 1.05, 0, 255);
+      d[i + 2] = clamp(b - pull * 1.15, 0, 255);
     }
     ctx.putImageData(imageData, 0, 0);
   }
@@ -441,7 +681,17 @@
     const dx = (out.width - dw) / 2;
     const dy = out.height * 0.08;
 
+    // Draw cutout with source-over onto solid BG (opaque canvas → no checker bleed)
     ctx.drawImage(cutout, minX, minY, bw, bh, dx, dy, dw, dh);
+    // Flatten: re-encode as opaque RGB so soft alpha cannot wash into white BG later
+    const flat = ctx.getImageData(0, 0, out.width, out.height);
+    const fd = flat.data;
+    for (let i = 0; i < fd.length; i += 4) {
+      fd[i + 3] = 255;
+    }
+    ctx.putImageData(flat, 0, 0);
+
+    recoverBlownHighlights(ctx, out.width, out.height, bgHex);
     applyBrightnessContrast(ctx, out.width, out.height, state.brightness, state.contrast);
     return out;
   }

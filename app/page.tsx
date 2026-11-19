@@ -5,10 +5,19 @@ import { Hero } from "@/components/Hero";
 import { MagicButton } from "@/components/MagicButton";
 import { FeatureCard } from "@/components/FeatureCard";
 import { ARIA_MEMORY_FUNNEL } from "@/components/home/offer";
+import { PortraitHome } from "@/components/PortraitHome";
+import { portraitTestPayments } from "@/lib/portrait-test-payments";
 
 const description = `Create an AI memory photo with Aria, the star dragon. Preview it, then pay ${ARIA_MEMORY_FUNNEL.priceLabel} once for the HD image. No subscription.`;
 
-export const metadata: Metadata = {
+const portraitEnabled = process.env.PORTRAIT_PREVIEW_ENABLED === "true" &&
+  process.env.PORTRAIT_HOME_ENABLED !== "false";
+
+export const metadata: Metadata = portraitEnabled ? {
+  title: { absolute: "AI Pet Portraits From Your Photo — Royal & Memorial" },
+  description: "Upload one photo and preview a watermarked pet portrait for free. No account needed.",
+  alternates: { canonical: "/" },
+} : {
   title: { absolute: "ZodiaPet — An AI memory photo with Aria" },
   description,
   openGraph: {
@@ -34,6 +43,10 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
+  if (portraitEnabled) {
+    return <PortraitHome previewEnabled testCheckout={Boolean(portraitTestPayments())} />;
+  }
+
   return (
     <main className="fantasy-world min-h-screen overflow-hidden">
       <Navbar />

@@ -8,20 +8,18 @@ import { RoutePreloader } from "@/components/RoutePreloader";
 import { LegalFooter } from "@/components/LegalFooter";
 
 export const metadata: Metadata = {
-  metadataBase: process.env.NEXT_PUBLIC_SITE_URL
-    ? new URL(process.env.NEXT_PUBLIC_SITE_URL)
-    : undefined,
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://zodiapet.com"),
   title: {
-    default: "ZodiaPet — Your Magical Companion",
+    default: "ZodiaPet — Free AI Fantasy Companion from Your Birthday",
     template: "%s | ZodiaPet",
   },
   description:
-    "Discover the one-of-a-kind fantasy companion written in your birthday and cosmic energy.",
+    "Create a free AI fantasy companion from your birthday, zodiac sign, Chinese zodiac, and personality. Generate shareable AI memory photos and videos with ZodiaPet.",
   icons: { icon: "/pets/aria/aria-avatar.png" },
   openGraph: {
-    title: "ZodiaPet — Your Magical Companion",
+    title: "ZodiaPet — Free AI Fantasy Companion from Your Birthday",
     description:
-      "Discover the one-of-a-kind fantasy companion written in your stars.",
+      "Create a free AI fantasy companion from your birthday, zodiac sign, Chinese zodiac, and personality. Generate shareable AI memory photos and videos.",
     type: "website",
     siteName: "ZodiaPet",
     images: [
@@ -29,15 +27,15 @@ export const metadata: Metadata = {
         url: "/pets/aria/aria-hero.png",
         width: 1024,
         height: 1024,
-        alt: "Aria, the ZodiaPet celestial dragon",
+        alt: "ZodiaPet — Aria, the celestial dragon mascot",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "ZodiaPet — Your Magical Companion",
+    title: "ZodiaPet — Free AI Fantasy Companion from Your Birthday",
     description:
-      "Discover the one-of-a-kind fantasy companion written in your stars.",
+      "Create a free AI fantasy companion from your birthday, zodiac sign, Chinese zodiac, and personality. Generate shareable AI memory photos and videos.",
     images: ["/pets/aria/aria-hero.png"],
   },
 };

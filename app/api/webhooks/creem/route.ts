@@ -6,6 +6,8 @@ import {
 } from "@/lib/creem";
 import { getMemory, updateMemory } from "@/lib/memories/repository";
 import { isImageProduct, isVideoProduct } from "@/lib/memory";
+import { confirmPortraitPayment } from "@/lib/portrait-orders";
+import { portraitTestPayments } from "@/lib/portrait-test-payments";
 
 export const dynamic = "force-dynamic";
 
@@ -23,12 +25,16 @@ type CheckoutCompleted = {
 
 export async function POST(request: Request) {
   const secret = process.env.CREEM_WEBHOOK_SECRET?.trim();
-  if (!secret) {
+  const portraitSecret = portraitTestPayments()?.webhookSecret;
+  if (!secret && !portraitSecret) {
     return NextResponse.json({ error: "Webhook is not configured." }, { status: 503 });
   }
 
   const rawBody = await request.text();
-  if (!verifyCreemWebhook(rawBody, request.headers.get("creem-signature"), secret)) {
+  const signature = request.headers.get("creem-signature");
+  const portraitSignature = Boolean(portraitSecret && verifyCreemWebhook(rawBody, signature, portraitSecret));
+  const legacySignature = Boolean(secret && verifyCreemWebhook(rawBody, signature, secret));
+  if (!portraitSignature && !legacySignature) {
     return NextResponse.json({ error: "Invalid signature." }, { status: 401 });
   }
 
@@ -56,6 +62,27 @@ export async function POST(request: Request) {
     typeof checkout?.product === "string"
       ? checkout.product
       : checkout?.product?.id;
+
+  if (typeof metadata?.portraitOrderId === "string") {
+    if (!portraitSignature) {
+      return NextResponse.json({ error: "Invalid portrait test signature." }, { status: 401 });
+    }
+    if (checkout?.status !== "completed" || checkout.order?.status !== "paid") {
+      return NextResponse.json({ error: "Portrait payment is not complete." }, { status: 400 });
+    }
+    const confirmed = await confirmPortraitPayment({
+      orderId: metadata.portraitOrderId,
+      requestId: checkout.request_id,
+      productId: deliveredProductId,
+    });
+    return confirmed
+      ? NextResponse.json({ received: true })
+      : NextResponse.json({ error: "Portrait order does not match payment." }, { status: 400 });
+  }
+
+  if (!legacySignature) {
+    return NextResponse.json({ error: "Invalid legacy payment signature." }, { status: 401 });
+  }
 
   if (
     !memoryId ||

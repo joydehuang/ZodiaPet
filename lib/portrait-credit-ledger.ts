@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { PORTRAIT_LIVE_CREEM_URL, PORTRAIT_TEST_CREEM_URL, portraitLivePayments, portraitTestCreditPacks } from "./portrait-test-payments";
+import { PORTRAIT_LIVE_CREEM_URL, PORTRAIT_TEST_CREEM_URL, portraitLiveCheckoutRequested, portraitLivePayments, portraitTestCreditPacks } from "./portrait-test-payments";
 
 export const PORTRAIT_CREDIT_COST = { preview: 1, hd: 5, signup: 3 } as const;
 
@@ -10,7 +10,7 @@ export class PortraitCreditsError extends Error {
 }
 
 export function portraitCreditsEnabled() {
-  if (process.env.PORTRAIT_LIVE_CHECKOUT === "true") return Boolean(portraitLivePayments());
+  if (portraitLiveCheckoutRequested()) return Boolean(portraitLivePayments());
   return process.env.PORTRAIT_CREDITS_ENABLED !== "false" &&
     process.env.PORTRAIT_PREVIEW_ENABLED === "true" &&
     Boolean(portraitTestCreditPacks());

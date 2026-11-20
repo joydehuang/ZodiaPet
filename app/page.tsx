@@ -6,7 +6,7 @@ import { MagicButton } from "@/components/MagicButton";
 import { FeatureCard } from "@/components/FeatureCard";
 import { ARIA_MEMORY_FUNNEL } from "@/components/home/offer";
 import { PortraitHome } from "@/components/PortraitHome";
-import { portraitLivePayments, portraitTestPayments } from "@/lib/portrait-test-payments";
+import { portraitLiveCheckoutRequested, portraitLivePayments, portraitTestPayments } from "@/lib/portrait-test-payments";
 import { portraitCreditsEnabled } from "@/lib/portrait-credit-ledger";
 import { portraitPhotoCheckRequired } from "@/lib/image/portrait-photo-proof";
 import { portraitSocialMetadata } from "@/lib/portrait-social";
@@ -34,7 +34,7 @@ export const metadata: Metadata = portraitEnabled ? {
 export default function Home() {
   if (portraitEnabled) {
     const liveCheckout = Boolean(portraitLivePayments());
-    const testCheckout = process.env.PORTRAIT_LIVE_CHECKOUT !== "true" && Boolean(portraitTestPayments());
+    const testCheckout = !portraitLiveCheckoutRequested() && Boolean(portraitTestPayments());
     return <PortraitHome previewEnabled testCheckout={testCheckout} liveCheckout={liveCheckout}
       creditsEnabled={portraitCreditsEnabled()} photoCheckRequired={portraitPhotoCheckRequired()} />;
   }

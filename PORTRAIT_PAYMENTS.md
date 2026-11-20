@@ -85,9 +85,11 @@ with the same 15/45 moderated credit amounts and USD prices. Set
 `CREEM_PORTRAIT_CREDITS_PRINT_LIVE_PRODUCT_ID` to their IDs, with the existing
 live `CREEM_API_KEY` and `CREEM_WEBHOOK_SECRET`. The live webhook must receive
 `checkout.completed` at `/api/webhooks/creem` and use the live signing secret.
-Only then set `PORTRAIT_LIVE_CHECKOUT=true` and redeploy. Checkout rejects packs
-that lack the configured credit grants; it never falls back to sandbox in
-live mode.
+The two verified production IDs are the defaults for Vercel Production on
+the ZodiaPet domain. Set `PORTRAIT_LIVE_CHECKOUT=false` and redeploy to stop
+new live checkout sessions. Local and Preview deployments do not use the
+live endpoint. Checkout verifies the product's credits before creating a session
+and never falls back to sandbox when live mode is selected.
 
 Before enabling live checkout, verify that each order delivers three distinct HD
 portraits, that the Print Pack also delivers 2400 × 3000 px files at 300 DPI,

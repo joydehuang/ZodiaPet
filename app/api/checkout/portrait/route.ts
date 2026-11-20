@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { portraitDelivery } from "@/lib/portrait-delivery";
-import { PORTRAIT_LIVE_CREEM_URL, PORTRAIT_TEST_CREEM_URL, portraitLivePayments, portraitTestCreditPacks, portraitTestPayments } from "@/lib/portrait-test-payments";
+import { PORTRAIT_LIVE_CREEM_URL, PORTRAIT_TEST_CREEM_URL, portraitLiveCheckoutRequested, portraitLivePayments, portraitTestCreditPacks, portraitTestPayments } from "@/lib/portrait-test-payments";
 import { PORTRAIT_PRODUCTS, type PortraitProduct } from "@/lib/portrait-products";
 import { PORTRAIT_STYLES } from "@/lib/portrait-styles";
 import { supabaseProjectUrl, supabaseRestUrl } from "@/lib/supabase/url";
@@ -32,7 +32,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const orderId = request.nextUrl.searchParams.get("order");
   if (orderId) return portraitDelivery(request, orderId);
-  const liveRequested = process.env.PORTRAIT_LIVE_CHECKOUT === "true";
+  const liveRequested = portraitLiveCheckoutRequested();
+  if (liveRequested && !["www.zodiapet.com", "zodiapet.com"].includes(request.nextUrl.hostname)) {
+    return NextResponse.json({ error: "Use zodiapet.com for live checkout." }, { status: 403 });
+  }
   const livePayments = portraitLivePayments();
   const payments = liveRequested ? livePayments : portraitTestPayments();
   const testMode = !liveRequested;

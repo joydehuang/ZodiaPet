@@ -1,7 +1,7 @@
 import { ImageGenerationService, getImageProvider } from "@/lib/image-generation";
 import { PORTRAIT_PRODUCTS, type PortraitProduct } from "@/lib/portrait-products";
 import { createPortraitPrint } from "./portrait-print";
-import { PORTRAIT_STYLES, type PortraitStyle } from "@/lib/portrait-styles";
+import { PORTRAIT_GROOMING_PROMPT, PORTRAIT_STYLES, type PortraitStyle } from "@/lib/portrait-styles";
 
 const generation = new ImageGenerationService(() => getImageProvider("volcengine"));
 
@@ -30,6 +30,7 @@ export async function generatePortraitPack(input: {
       external_id: `${input.orderId}-${index + 1}`,
       prompt: [
         "Create one portrait of the real pet in the reference photo. Preserve its species, recognizable face, coat markings, and eye color.",
+        PORTRAIT_GROOMING_PROMPT,
         style.prompt,
         composition,
         "Do not add another animal, humans, text, watermarks, or a frame.",

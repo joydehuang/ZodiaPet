@@ -8,3 +8,8 @@ export const PORTRAIT_STYLES = [
 ] as const;
 
 export type PortraitStyle = (typeof PORTRAIT_STYLES)[number]["id"];
+
+export const PORTRAIT_GROOMING_PROMPT =
+  "Give the pet a light, natural grooming touch-up: gently brush the fur and remove temporary surface dirt, mud, and debris, especially around the muzzle and paws. " +
+  "If tear staining is visible, soften only the rusty-brown streaks below the inner corners of the eyes and gently separate any matted fur there. Blend the retouched strands into the adjacent natural coat tone without whitening the eye area. Preserve natural dark markings, eyelid shape, eye color, and gaze. " +
+  "Keep its natural coat color, markings, texture, and length, as well as its facial features and expression. Do not lighten the coat, reshape the face or body, or give the pet a new haircut.";

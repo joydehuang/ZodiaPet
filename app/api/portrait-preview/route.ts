@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { ImageGenerationService, getImageProvider } from "@/lib/image-generation";
-import { PORTRAIT_STYLES } from "@/lib/portrait-styles";
+import { PORTRAIT_GROOMING_PROMPT, PORTRAIT_STYLES } from "@/lib/portrait-styles";
 
 export const maxDuration = 90;
 const maxBytes = 4 * 1024 * 1024;
@@ -49,6 +49,7 @@ export async function POST(request: Request) {
       external_id: randomUUID(),
       prompt: [
         "Make a fine-art portrait of the real pet in this photo. Preserve its recognizable face, coat markings, eye color, and species.",
+        PORTRAIT_GROOMING_PROMPT,
         style.prompt,
         "One animal only. Center the pet’s eyes and face in the middle of the vertical composition. No text, frames, or artwork signatures.",
       ].join(" "),

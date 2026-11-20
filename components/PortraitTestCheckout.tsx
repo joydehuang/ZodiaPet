@@ -32,12 +32,12 @@ export function PortraitTestCheckout({ photo, photoProof, style, creditsEnabled 
 
   return (
     <aside className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-5">
-      <h3 className="font-semibold">Creem test checkout</h3>
+      <h3 className="font-semibold">{creditsEnabled ? "Buy portrait credits (test mode)" : "Creem test checkout"}</h3>
       <p className="mt-2 text-sm">No real charge. Use this browser to return after payment. Volcengine Ark will use your selected photo to generate the test pack.</p>
       <div className="mt-3 flex flex-wrap gap-3">
         {(["hd", "print"] as const).map((product) => (
           <button key={product} type="button" disabled={pending} onClick={() => start(product)} className="rounded-lg border border-stone-500 bg-white px-4 py-2 text-sm disabled:opacity-60">
-            Test {product === "hd" ? "HD" : "Print"} · ${(PORTRAIT_PRODUCTS[product].priceCents / 100).toFixed(2)}{creditsEnabled && ` · ${PORTRAIT_PRODUCTS[product].credits} credits`}
+            {creditsEnabled ? `Buy ${PORTRAIT_PRODUCTS[product].credits} credits` : `Test ${product === "hd" ? "HD" : "Print"}`} · ${(PORTRAIT_PRODUCTS[product].priceCents / 100).toFixed(2)}
           </button>
         ))}
       </div>

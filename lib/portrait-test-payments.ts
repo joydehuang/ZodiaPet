@@ -2,6 +2,23 @@ import type { PortraitProduct } from "@/lib/portrait-products";
 
 export const PORTRAIT_TEST_CREEM_URL = "https://test-api.creem.io";
 
+const sandboxCreditPacks: Record<PortraitProduct, string> = {
+  hd: "prod_1hGvXAz8XRC7XE1WHw8Gqk",
+  print: "prod_3cbFyj3hGsklitidTqqUT6",
+};
+
+export function portraitTestCreditPacks() {
+  const payments = portraitTestPayments();
+  if (!payments) return null;
+  const ids: Record<PortraitProduct, string> = {
+    hd: process.env.CREEM_PORTRAIT_CREDITS_HD_TEST_PRODUCT_ID?.trim() || sandboxCreditPacks.hd,
+    print: process.env.CREEM_PORTRAIT_CREDITS_PRINT_TEST_PRODUCT_ID?.trim() || sandboxCreditPacks.print,
+  };
+  const legacyIds = Object.values(payments.productIds);
+  if (ids.hd === ids.print || Object.values(ids).some((id) => !/^prod_[a-zA-Z0-9]+$/.test(id) || legacyIds.includes(id))) return null;
+  return ids;
+}
+
 export function portraitTestPayments() {
   if (process.env.PORTRAIT_TEST_CHECKOUT !== "true") return null;
 

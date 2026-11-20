@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { portraitDelivery } from "@/lib/portrait-delivery";
-import { PORTRAIT_TEST_CREEM_URL, portraitTestPayments } from "@/lib/portrait-test-payments";
+import { PORTRAIT_TEST_CREEM_URL, portraitTestCreditPacks, portraitTestPayments } from "@/lib/portrait-test-payments";
 import { PORTRAIT_STYLES } from "@/lib/portrait-styles";
 import { supabaseProjectUrl, supabaseRestUrl } from "@/lib/supabase/url";
 import { portraitCreditsEnabled, PortraitCreditsError } from "@/lib/portrait-credit-ledger";
@@ -32,9 +32,7 @@ export async function POST(request: NextRequest) {
   }
 
   const credits = portraitCreditsEnabled();
-  const productId = credits
-    ? (product === "hd" ? process.env.CREEM_PORTRAIT_CREDITS_HD_TEST_PRODUCT_ID : process.env.CREEM_PORTRAIT_CREDITS_PRINT_TEST_PRODUCT_ID)?.trim()
-    : payments.productIds[product];
+  const productId = credits ? portraitTestCreditPacks()?.[product] : payments.productIds[product];
   if (!productId?.startsWith("prod_") || (credits && Object.values(payments.productIds).includes(productId))) {
     return NextResponse.json({ error: "This test pack is not configured." }, { status: 503 });
   }

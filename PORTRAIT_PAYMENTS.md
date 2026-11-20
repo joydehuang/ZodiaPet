@@ -54,9 +54,10 @@ has started; retain the same order link for retries if generation fails.
 
 ## Metered generation in Creem test mode
 
-1. Keep `PORTRAIT_CREDITS_ENABLED` off until setup and verification. Apply
-   `supabase/portrait-credits-migration.sql`.
-2. Configure the verified Creem sandbox AI generation credit packs from
+1. Apply `supabase/portrait-credits-migration.sql`. Test credits are enabled
+   when previews and the complete portrait sandbox configuration are active.
+   Set `PORTRAIT_CREDITS_ENABLED=false` to disable them explicitly.
+2. The app defaults to the verified Creem sandbox AI generation credit packs in
    `.env.portrait-credits.example`: $9.90 for 15 credits
    (`prod_1hGvXAz8XRC7XE1WHw8Gqk`) and $29.90 for 45 credits
    (`prod_3cbFyj3hGsklitidTqqUT6`). Do not reuse the old checkout-only IDs.

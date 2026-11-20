@@ -203,6 +203,9 @@ export function PortraitHome({ testCheckout = false, previewEnabled = false, cre
           </div>
           <div className="mt-4 space-y-2">
             {creditsEnabled && <PortraitCreditWallet refresh={walletRefresh} />}
+            {creditsEnabled && testCheckout && !resultUrl && photo && photoProof && !busy &&
+              <PortraitTestCheckout photo={photo} photoProof={photoProof} style={style} creditsEnabled />}
+            {creditsEnabled && !photoProof && <p className="text-sm text-stone-700">Choose a pet photo to buy credits for your portrait. You can also try a preview with your starter credits first.</p>}
             <button type="button" disabled={!photo || busy || !previewEnabled || (photoCheckRequired && !photoProof)} onClick={generate} className="w-full rounded-xl bg-[#77541f] px-6 py-3 font-semibold text-white disabled:opacity-50">{checkingPhoto ? "Checking photo…" : busy ? "Generating…" : "Generate free preview"}</button>
             {previewEnabled && <p className="text-xs text-stone-700">By generating, you send your selected photo to Volcengine Ark to make a watermarked preview.</p>}
             {error && (!photoCheckRequired || photoProof) && <p role="alert" className="text-sm text-red-800">{error}</p>}

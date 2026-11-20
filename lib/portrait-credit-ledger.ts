@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { portraitTestCreditPacks } from "./portrait-test-payments";
 
 export const PORTRAIT_CREDIT_COST = { preview: 1, hd: 5, signup: 3 } as const;
 const creemTestUrl = "https://test-api.creem.io/v1";
@@ -10,7 +11,9 @@ export class PortraitCreditsError extends Error {
 }
 
 export function portraitCreditsEnabled() {
-  return process.env.PORTRAIT_CREDITS_ENABLED === "true";
+  return process.env.PORTRAIT_CREDITS_ENABLED !== "false" &&
+    process.env.PORTRAIT_PREVIEW_ENABLED === "true" &&
+    Boolean(portraitTestCreditPacks());
 }
 
 function creditsKey() {

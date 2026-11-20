@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { portraitTestCreditPacks } from "./portrait-test-payments";
+import { PORTRAIT_LIVE_CREEM_URL, PORTRAIT_TEST_CREEM_URL, portraitLivePayments, portraitTestCreditPacks } from "./portrait-test-payments";
 
 export const PORTRAIT_CREDIT_COST = { preview: 1, hd: 5, signup: 3 } as const;
-const creemTestUrl = "https://test-api.creem.io/v1";
 
 export class PortraitCreditsError extends Error {
   constructor(message: string, public readonly status: number) {
@@ -11,21 +10,23 @@ export class PortraitCreditsError extends Error {
 }
 
 export function portraitCreditsEnabled() {
+  if (process.env.PORTRAIT_LIVE_CHECKOUT === "true") return Boolean(portraitLivePayments());
   return process.env.PORTRAIT_CREDITS_ENABLED !== "false" &&
     process.env.PORTRAIT_PREVIEW_ENABLED === "true" &&
     Boolean(portraitTestCreditPacks());
 }
 
-function creditsKey() {
-  const key = process.env.CREEM_PORTRAIT_TEST_API_KEY?.trim();
-  if (!key?.startsWith("creem_test_")) throw new PortraitCreditsError("Credits are not configured for testing.", 503);
+function creditsKey(testMode: boolean) {
+  const key = testMode ? process.env.CREEM_PORTRAIT_TEST_API_KEY?.trim() : portraitLivePayments()?.apiKey;
+  if (!key || (testMode && !key.startsWith("creem_test_"))) throw new PortraitCreditsError("Credits are not configured.", 503);
   return key;
 }
 
-async function request(path: string, body?: Record<string, string>) {
-  const response = await fetch(`${creemTestUrl}${path}`, {
+async function request(path: string, body?: Record<string, string>, testMode = !portraitLivePayments()) {
+  const base = testMode ? PORTRAIT_TEST_CREEM_URL : PORTRAIT_LIVE_CREEM_URL;
+  const response = await fetch(`${base}/v1${path}`, {
     method: body ? "POST" : "GET",
-    headers: { "x-api-key": creditsKey(), "Content-Type": "application/json" },
+    headers: { "x-api-key": creditsKey(testMode), "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
     redirect: "error",
     cache: "no-store",
@@ -91,15 +92,15 @@ function accountPath(accountId: string) {
   return `/customer-credits/accounts/${encodeURIComponent(accountId)}`;
 }
 
-export async function readPortraitBalance(accountId: string) {
-  const result = await request(`${accountPath(accountId)}/balance`);
+export async function readPortraitBalance(accountId: string, testMode?: boolean) {
+  const result = await request(`${accountPath(accountId)}/balance`, undefined, testMode);
   const balance = typeof result.balance === "string" && /^\d+(?:\.\d+)?$/.test(result.balance) ? Number(result.balance) : NaN;
   if (!Number.isFinite(balance)) throw new PortraitCreditsError("Creem returned an invalid credit balance.", 503);
   return balance;
 }
 
-export async function requirePortraitCredits(accountId: string, cost: number) {
-  if (await readPortraitBalance(accountId) < cost) throw new PortraitCreditsError("Not enough credits for this generation.", 402);
+export async function requirePortraitCredits(accountId: string, cost: number, testMode?: boolean) {
+  if (await readPortraitBalance(accountId, testMode) < cost) throw new PortraitCreditsError("Not enough credits for this generation.", 402);
 }
 
 export async function withPortraitCredit<T>(input: {
@@ -110,18 +111,19 @@ export async function withPortraitCredit<T>(input: {
   run: () => Promise<T>;
   reference?: string;
   onDebit?: (transactionId: string) => void;
+  testMode?: boolean;
 }) {
   const generationId = input.reference || randomUUID();
-  await requirePortraitCredits(input.accountId, input.cost);
+  await requirePortraitCredits(input.accountId, input.cost, input.testMode);
   const moderation = await request("/moderation/prompt", {
     prompt: input.prompt, external_id: `user_${input.userId}:gen_${generationId}`,
-  });
+  }, input.testMode);
   if (moderation.decision !== "allow") throw new PortraitCreditsError("This portrait could not pass the safety check. Try a different photo or style.", 422);
   if (typeof moderation.id !== "string" || !moderation.id.trim()) throw new PortraitCreditsError("The safety check did not return an approval ID.", 503);
   const debit = await request(`${accountPath(input.accountId)}/debit`, {
     amount: String(input.cost), reference: `gen:${generationId}`,
     idempotency_key: `debit_${generationId}`, moderation_id: moderation.id,
-  });
+  }, input.testMode);
   const transactionId = requiredId(debit, "cct");
   if (input.onDebit) {
     input.onDebit(transactionId);
@@ -130,14 +132,14 @@ export async function withPortraitCredit<T>(input: {
   try {
     return await input.run();
   } catch (error) {
-    await reversePortraitCredit(input.accountId, transactionId);
+    await reversePortraitCredit(input.accountId, transactionId, input.testMode);
     throw error;
   }
 }
 
-export async function reversePortraitCredit(accountId: string, transactionId: string) {
+export async function reversePortraitCredit(accountId: string, transactionId: string, testMode?: boolean) {
   try {
-    await request(`${accountPath(accountId)}/reverse`, { transaction_id: transactionId });
+    await request(`${accountPath(accountId)}/reverse`, { transaction_id: transactionId }, testMode);
   } catch {
     console.error("Portrait credit reversal requires reconciliation.", { accountId, transactionId });
     throw new PortraitCreditsError("Generation failed and the credit reversal still needs confirmation.", 503);

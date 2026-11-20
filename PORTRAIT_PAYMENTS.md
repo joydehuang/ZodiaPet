@@ -79,6 +79,16 @@ The Print Pack initially spends 15 of its 45 credits. The remaining credits
 are visible and usable for previews. Standalone HD generation without
 another checkout is not implemented.
 
+For production create or configure two **live AI generation credit packs**
+with the same 15/45 moderated credit amounts and USD prices. Set
+`CREEM_PORTRAIT_CREDITS_HD_LIVE_PRODUCT_ID` and
+`CREEM_PORTRAIT_CREDITS_PRINT_LIVE_PRODUCT_ID` to their IDs, with the existing
+live `CREEM_API_KEY` and `CREEM_WEBHOOK_SECRET`. The live webhook must receive
+`checkout.completed` at `/api/webhooks/creem` and use the live signing secret.
+Only then set `PORTRAIT_LIVE_CHECKOUT=true` and redeploy. Checkout rejects packs
+that lack the configured credit grants; it never falls back to sandbox in
+live mode.
+
 Before enabling live checkout, verify that each order delivers three distinct HD
 portraits, that the Print Pack also delivers 2400 × 3000 px files at 300 DPI,
 and that downloads require the matching verified payment. Check that existing

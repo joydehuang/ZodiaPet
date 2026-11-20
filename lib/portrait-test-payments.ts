@@ -1,6 +1,19 @@
 import type { PortraitProduct } from "@/lib/portrait-products";
 
 export const PORTRAIT_TEST_CREEM_URL = "https://test-api.creem.io";
+export const PORTRAIT_LIVE_CREEM_URL = "https://api.creem.io";
+
+export function portraitLivePayments() {
+  if (process.env.PORTRAIT_LIVE_CHECKOUT !== "true" || process.env.PORTRAIT_PREVIEW_ENABLED !== "true") return null;
+  const apiKey = process.env.CREEM_API_KEY?.trim();
+  const webhookSecret = process.env.CREEM_WEBHOOK_SECRET?.trim();
+  const hd = process.env.CREEM_PORTRAIT_CREDITS_HD_LIVE_PRODUCT_ID?.trim();
+  const print = process.env.CREEM_PORTRAIT_CREDITS_PRINT_LIVE_PRODUCT_ID?.trim();
+  if (!apiKey?.startsWith("creem_") || apiKey.startsWith("creem_test_") || !webhookSecret ||
+      !hd || !print || hd === print || ![hd, print].every((id) => /^prod_[a-zA-Z0-9]+$/.test(id)) ||
+      [hd, print].some((id) => Object.values(sandboxCreditPacks).includes(id))) return null;
+  return { apiKey, webhookSecret, productIds: { hd, print } };
+}
 
 const sandboxCreditPacks: Record<PortraitProduct, string> = {
   hd: "prod_1hGvXAz8XRC7XE1WHw8Gqk",

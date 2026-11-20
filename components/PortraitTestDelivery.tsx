@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { forgetPortraitPhoto, readPortraitPhoto, rememberPortraitPhoto } from "@/lib/portrait-checkout-photo";
 import { checkPortraitUpload } from "@/lib/portrait-upload-client";
 
-export function PortraitTestDelivery({ orderId, print, emailEnabled }: { orderId: string; print: boolean; emailEnabled: boolean }) {
+export function PortraitTestDelivery({ orderId, print, emailEnabled, testMode }: { orderId: string; print: boolean; emailEnabled: boolean; testMode: boolean }) {
   const [state, setState] = useState<"waiting" | "generating" | "ready" | "error">("waiting");
   const [message, setMessage] = useState("");
   const busy = useRef(false);
@@ -119,7 +119,7 @@ export function PortraitTestDelivery({ orderId, print, emailEnabled }: { orderId
 
   if (state === "ready") {
     return <section className="mt-4 space-y-3">
-      <p role="status">Test payment confirmed. Your portraits are ready.</p>
+      <p role="status">{testMode ? "Test payment" : "Payment"} confirmed. Your portraits are ready.</p>
       {balance !== undefined && <p>Your remaining balance: {balance} credits.</p>}
       <ul className="space-y-2">{[1, 2, 3].map((index) => <li key={index} className="flex flex-wrap gap-4">
         <a className="underline" href={`${endpoint}&file=hd-${index}`}>Download HD {index}</a>
@@ -130,7 +130,7 @@ export function PortraitTestDelivery({ orderId, print, emailEnabled }: { orderId
     </section>;
   }
   return <section className="mt-4 space-y-3">
-    <p role="status">{message || (state === "generating" ? "Test payment confirmed. Generating your three portraits…" : "Waiting for Creem to confirm your test payment…")}</p>
+    <p role="status">{message || (state === "generating" ? "Payment confirmed. Generating your three portraits…" : `Waiting for Creem to confirm your ${testMode ? "test " : ""}payment…`)}</p>
     {state === "generating" && <>
       <progress aria-label="Generating portraits" className="w-full" />
       <p className="text-sm text-stone-700">Allow about 1–3 minutes for all three portraits. It may take longer at busy times.</p>

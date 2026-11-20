@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { PORTRAIT_PRODUCTS } from "@/lib/portrait-products";
+import { portraitLivePayments } from "@/lib/portrait-test-payments";
 import { portraitLandingContent, type PortraitLandingStyle } from "@/lib/portrait-landing-content";
 import { portraitShareImage, portraitSocialMetadata } from "@/lib/portrait-social";
 
@@ -29,7 +30,7 @@ export function PortraitLanding({ style }: { style: PortraitLandingStyle }) {
       brand: { "@type": "Brand", name: "ZodiaPet" },
       offers: Object.values(PORTRAIT_PRODUCTS).map((product) => ({
         "@type": "Offer", name: product.title, price: (product.priceCents / 100).toFixed(2),
-        priceCurrency: product.currency, availability: "https://schema.org/OutOfStock", url: canonical,
+        priceCurrency: product.currency, availability: portraitLivePayments() ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", url: canonical,
       })),
     }, {
       "@type": "FAQPage",
@@ -47,6 +48,7 @@ export function PortraitLanding({ style }: { style: PortraitLandingStyle }) {
         <Link href="/" className="mr-auto font-semibold">ZodiaPet</Link>
         <Link href="/royal-pet-portrait">Royal portraits</Link>
         <Link href="/pet-memorial-portrait">Memorial portraits</Link>
+        <Link href="/discover">Discover</Link>
       </nav>
       <div className="mx-auto max-w-5xl space-y-14 px-6 pb-20 pt-10">
         <header className="max-w-3xl">
@@ -84,7 +86,7 @@ export function PortraitLanding({ style }: { style: PortraitLandingStyle }) {
               </article>
             ))}
           </div>
-          <p className="mt-3 text-sm text-stone-700">Shown for reference. Formal purchases are not currently available.</p>
+          <p className="mt-3 text-sm text-stone-700">Digital delivery. One-time payment, no subscription.</p>
         </section>
         <section className="max-w-3xl">
           <h2 className="mb-4 font-serif text-3xl">Frequently asked questions</h2>

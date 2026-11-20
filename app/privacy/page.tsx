@@ -43,7 +43,7 @@ const sections: LegalSection[] = [
   {
     title: "5. Sharing and service providers",
     paragraphs: [
-      "We disclose information only as needed to operate the service, comply with law, protect users and ZodiaPet, or complete an action you request. Service providers may process information for hosting, database and object storage, AI image generation, security, analytics, email delivery, and future payment processing. We do not currently sell personal information or use it for cross-context behavioral advertising.",
+      "We disclose information only as needed to operate the service, comply with law, protect users and ZodiaPet, or complete an action you request. Service providers may process information for hosting, database and object storage, AI image generation, security, analytics, email delivery, and payment processing. We do not currently sell personal information or use it for cross-context behavioral advertising.",
     ],
   },
   {

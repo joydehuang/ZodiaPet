@@ -7,7 +7,7 @@ import {
 import { getMemory, updateMemory } from "@/lib/memories/repository";
 import { isImageProduct, isVideoProduct } from "@/lib/memory";
 import { confirmPortraitPayment } from "@/lib/portrait-orders";
-import { portraitTestPayments } from "@/lib/portrait-test-payments";
+import { portraitLivePayments, portraitTestPayments } from "@/lib/portrait-test-payments";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +17,7 @@ type CheckoutCompleted = {
   object?: {
     request_id?: string | null;
     status?: string;
+    mode?: string;
     product?: { id?: string } | string;
     customer?: { id?: string } | string;
     order?: { status?: string };
@@ -70,8 +71,11 @@ export async function POST(request: Request) {
       : checkout?.product?.id;
 
   if (typeof metadata?.portraitOrderId === "string") {
-    if (!portraitSignature) {
-      return NextResponse.json({ error: "Invalid portrait test signature." }, { status: 401 });
+    const live = portraitLivePayments();
+    const isLivePortrait = Boolean(legacySignature && live && deliveredProductId &&
+      Object.values(live.productIds).includes(deliveredProductId) && checkout?.mode !== "test");
+    if (!portraitSignature && !isLivePortrait) {
+      return NextResponse.json({ error: "Invalid portrait payment signature." }, { status: 401 });
     }
     if (checkout?.status !== "completed" || checkout.order?.status !== "paid") {
       return NextResponse.json({ error: "Portrait payment is not complete." }, { status: 400 });
@@ -81,6 +85,7 @@ export async function POST(request: Request) {
       requestId: checkout.request_id,
       productId: deliveredProductId,
       customerId: typeof checkout.customer === "string" ? checkout.customer : checkout.customer?.id,
+      testMode: !isLivePortrait,
     });
     return confirmed
       ? NextResponse.json({ received: true })

@@ -7,13 +7,13 @@ import { loadAsset, savePrivateAsset } from "@/lib/memories/storage";
 import type { PortraitProduct } from "@/lib/portrait-products";
 import type { PortraitStyle } from "@/lib/portrait-styles";
 import { supabaseRestUrl } from "@/lib/supabase/url";
-import { portraitTestPayments } from "@/lib/portrait-test-payments";
+import { portraitLivePayments, portraitTestPayments } from "@/lib/portrait-test-payments";
 import { canUsePortraitEmailTicket, portraitEmailEnabled, sendPortraitReadyEmail } from "@/lib/email/sendPortraitReadyEmail";
 import { PORTRAIT_CREDIT_COST, portraitCreditsEnabled, PortraitCreditsError, readPortraitBalance, requirePortraitCredits, reversePortraitCredit } from "@/lib/portrait-credit-ledger";
 import { portraitPhotoCheckRequired, verifyPortraitPhoto } from "@/lib/image/portrait-photo-proof";
 
 type Asset = { hd: string; print: string | null };
-type Order = { product: PortraitProduct; style: PortraitStyle; source_asset: string; paid_at: string | null; delivery_assets: Asset[] | null; delivery_lease_until: string | null; credit_account_id?: string; credit_user_id?: string };
+type Order = { product: PortraitProduct; style: PortraitStyle; source_asset: string; paid_at: string | null; delivery_assets: Asset[] | null; delivery_lease_until: string | null; credit_account_id?: string; credit_user_id?: string; creem_test_mode: boolean };
 
 async function notifyPortraitDelivery(url: string, headers: Record<string, string>, id: string) {
   if (!portraitEmailEnabled()) return;
@@ -36,7 +36,7 @@ function fail(error: string, status: number) {
 }
 
 export async function portraitDelivery(request: NextRequest, id: string) {
-  if (!portraitTestPayments()) return fail("Test checkout is disabled.", 503);
+  if (!portraitTestPayments() && !portraitLivePayments()) return fail("Portrait checkout is disabled.", 503);
   if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id)) return fail("Order not found.", 404);
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   const token = request.cookies.get(`portrait-${id}`)?.value;
@@ -44,20 +44,21 @@ export async function portraitDelivery(request: NextRequest, id: string) {
   const ticket = request.nextUrl.searchParams.get("ticket");
   const emailedDownload = request.method === "GET" && Boolean(file && ticket && canUsePortraitEmailTicket(id, ticket));
   if (!key || (!token && !emailedDownload)) return fail("Order link not found or expired.", 404);
-  const query = new URLSearchParams({ id: `eq.${id}`, creem_test_mode: "eq.true" });
+  const query = new URLSearchParams({ id: `eq.${id}` });
   if (!emailedDownload && token) query.set("access_hash", `eq.${createHash("sha256").update(token).digest("hex")}`);
   const headers = { Authorization: `Bearer ${key}`, apikey: key };
   try {
     const url = supabaseRestUrl(`portrait_orders?${query}`);
     const creditsEnabled = portraitCreditsEnabled();
     const creditFields = creditsEnabled ? ",credit_account_id,credit_user_id" : "";
-    const response = await fetch(`${url}&select=product,style,source_asset,paid_at,delivery_assets,delivery_lease_until${creditFields}`, { headers, cache: "no-store" });
+    const response = await fetch(`${url}&select=product,style,source_asset,paid_at,delivery_assets,delivery_lease_until,creem_test_mode${creditFields}`, { headers, cache: "no-store" });
     if (!response.ok) throw new Error("Could not load order.");
     const [order] = await response.json() as Order[];
     if (!order) return fail("Order not found in this browser.", 404);
+    if (!order.creem_test_mode && !portraitLivePayments()) return fail("Live portrait checkout is disabled.", 503);
     if (request.method === "GET" && !file) {
       const balance = order.delivery_assets && order.credit_account_id
-        ? await readPortraitBalance(order.credit_account_id).catch(() => undefined)
+        ? await readPortraitBalance(order.credit_account_id, order.creem_test_mode).catch(() => undefined)
         : undefined;
       return NextResponse.json({
         paid: Boolean(order.paid_at), ready: Boolean(order.paid_at && order.delivery_assets), print: order.product === "print",
@@ -105,7 +106,7 @@ export async function portraitDelivery(request: NextRequest, id: string) {
     }
     if (accountId) {
       try {
-        await requirePortraitCredits(accountId, 3 * PORTRAIT_CREDIT_COST.hd);
+        await requirePortraitCredits(accountId, 3 * PORTRAIT_CREDIT_COST.hd, order.creem_test_mode);
       } catch (error) {
         if (error instanceof PortraitCreditsError && error.status === 402) return fail("Waiting for the purchased credits to reach your wallet.", 425);
         throw error;
@@ -145,7 +146,7 @@ export async function portraitDelivery(request: NextRequest, id: string) {
       const debits: string[] = [];
       try {
         const credits = accountId && creditUser
-          ? { accountId, userId: creditUser, attempt: lease, onDebit: (transactionId: string) => debits.push(transactionId) }
+          ? { accountId, userId: creditUser, attempt: lease, testMode: order.creem_test_mode, onDebit: (transactionId: string) => debits.push(transactionId) }
           : undefined;
         const pack = await generatePortraitPack({ photo, orderId: id, product: order.product, style: order.style, credits });
         const deliveryAssets = await Promise.all(pack.map(async ({ original, print }, index) => {
@@ -158,12 +159,12 @@ export async function portraitDelivery(request: NextRequest, id: string) {
         const complete = await patch(ownsLease, { delivery_assets: deliveryAssets, delivery_lease: null, delivery_lease_until: null });
         if (!complete.ok || !(await complete.json() as unknown[]).length) throw new Error("Could not finish delivery.");
         await notifyPortraitDelivery(url, headers, id).catch(() => console.error("Portrait ready notification failed."));
-        const balance = accountId ? await readPortraitBalance(accountId).catch(() => undefined) : undefined;
+        const balance = accountId ? await readPortraitBalance(accountId, order.creem_test_mode).catch(() => undefined) : undefined;
         return NextResponse.json({ ready: true, balance });
       } catch {
-        if (accountId) await Promise.allSettled(debits.map((transactionId) => reversePortraitCredit(accountId, transactionId)));
+        if (accountId) await Promise.allSettled(debits.map((transactionId) => reversePortraitCredit(accountId, transactionId, order.creem_test_mode)));
         await patch(ownsLease, { delivery_lease: null, delivery_lease_until: null }).catch(() => undefined);
-        return fail("Could not generate the pack. Your test order is still paid; try again here.", 502);
+        return fail("Could not generate the pack. Your order is still paid; try again here.", 502);
       }
     };
     if (process.env.VERCEL === "1") {

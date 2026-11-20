@@ -17,7 +17,7 @@ export async function generatePortraitPack(input: {
   orderId: string;
   product: PortraitProduct;
   style: PortraitStyle;
-  credits?: { accountId: string; userId: string; attempt: string; onDebit: (id: string) => void };
+  credits?: { accountId: string; userId: string; attempt: string; testMode: boolean; onDebit: (id: string) => void };
 }) {
   const product = PORTRAIT_PRODUCTS[input.product];
   const style = PORTRAIT_STYLES.find((entry) => entry.id === input.style);

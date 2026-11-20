@@ -18,6 +18,7 @@ type CheckoutCompleted = {
     request_id?: string | null;
     status?: string;
     product?: { id?: string } | string;
+    customer?: { id?: string } | string;
     order?: { status?: string };
     metadata?: Record<string, unknown> | null;
   };
@@ -45,6 +46,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
   }
 
+  if (event.eventType === "credits.granted") {
+    return portraitSignature || legacySignature
+      ? NextResponse.json({ received: true })
+      : NextResponse.json({ error: "Invalid credits signature." }, { status: 401 });
+  }
   if (event.eventType !== "checkout.completed") {
     return NextResponse.json({ received: true });
   }
@@ -74,6 +80,7 @@ export async function POST(request: Request) {
       orderId: metadata.portraitOrderId,
       requestId: checkout.request_id,
       productId: deliveredProductId,
+      customerId: typeof checkout.customer === "string" ? checkout.customer : checkout.customer?.id,
     });
     return confirmed
       ? NextResponse.json({ received: true })

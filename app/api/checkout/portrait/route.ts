@@ -4,6 +4,8 @@ import { portraitDelivery } from "@/lib/portrait-delivery";
 import { PORTRAIT_TEST_CREEM_URL, portraitTestPayments } from "@/lib/portrait-test-payments";
 import { PORTRAIT_STYLES } from "@/lib/portrait-styles";
 import { supabaseProjectUrl, supabaseRestUrl } from "@/lib/supabase/url";
+import { portraitCreditsEnabled, PortraitCreditsError } from "@/lib/portrait-credit-ledger";
+import { ensurePortraitWallet, PORTRAIT_SESSION_COOKIE, portraitCreditUser } from "@/lib/portrait-credit-session";
 
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
@@ -29,8 +31,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Choose a portrait pack." }, { status: 400 });
   }
 
-  const productId = payments.productIds[product];
-  if (!productId) {
+  const credits = portraitCreditsEnabled();
+  const productId = credits
+    ? (product === "hd" ? process.env.CREEM_PORTRAIT_CREDITS_HD_TEST_PRODUCT_ID : process.env.CREEM_PORTRAIT_CREDITS_PRINT_TEST_PRODUCT_ID)?.trim()
+    : payments.productIds[product];
+  if (!productId?.startsWith("prod_") || (credits && Object.values(payments.productIds).includes(productId))) {
     return NextResponse.json({ error: "This test pack is not configured." }, { status: 503 });
   }
 
@@ -38,12 +43,16 @@ export async function POST(request: NextRequest) {
   const token = randomBytes(32).toString("hex");
   const accessHash = createHash("sha256").update(token).digest("hex");
   try {
+    const user = credits ? await portraitCreditUser(request.cookies.get(PORTRAIT_SESSION_COOKIE)?.value) : null;
+    if (credits && !user) return NextResponse.json({ error: "Sign in to use your portrait credits." }, { status: 401 });
+    const wallet = user ? await ensurePortraitWallet(user) : null;
     const order = await fetch(supabaseRestUrl("portrait_orders"), {
       method: "POST",
       headers: { Authorization: `Bearer ${storageKey}`, apikey: storageKey, "Content-Type": "application/json" },
       body: JSON.stringify({
-        id, product, style: style.id, access_hash: accessHash, source_asset: "browser:photo",
+        id, product, style: style.id, access_hash: accessHash, source_asset: wallet ? "browser:credit-photo" : "browser:photo",
         creem_product_id: productId, creem_test_mode: true,
+        ...(wallet && { credit_account_id: wallet.accountId, credit_user_id: wallet.userId, credit_customer_id: wallet.customerId }),
       }),
     });
     if (!order.ok) throw new Error("Could not save portrait order.");
@@ -55,6 +64,7 @@ export async function POST(request: NextRequest) {
         request_id: id,
         success_url: new URL(`/portrait-order/${id}`, siteUrl).toString(),
         metadata: { portraitOrderId: id },
+        ...(wallet && { customer: { id: wallet.customerId } }),
       }),
     });
     const data = await checkout.json().catch(() => null) as { checkout_url?: string } | null;
@@ -65,7 +75,8 @@ export async function POST(request: NextRequest) {
       path: "/", maxAge: 60 * 60 * 24 * 7,
     });
     return response;
-  } catch {
+  } catch (error) {
+    if (error instanceof PortraitCreditsError) return NextResponse.json({ error: error.message }, { status: error.status });
     return NextResponse.json({ error: "Could not start portrait test checkout." }, { status: 502 });
   }
 }

@@ -5,7 +5,7 @@ import { PORTRAIT_PRODUCTS, type PortraitProduct } from "@/lib/portrait-products
 import { rememberPortraitPhoto } from "@/lib/portrait-checkout-photo";
 import type { PortraitStyle } from "@/lib/portrait-styles";
 
-export function PortraitTestCheckout({ photo, style }: { photo: File; style: PortraitStyle }) {
+export function PortraitTestCheckout({ photo, photoProof, style, creditsEnabled = false }: { photo: File; photoProof?: string; style: PortraitStyle; creditsEnabled?: boolean }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -22,7 +22,7 @@ export function PortraitTestCheckout({ photo, style }: { photo: File; style: Por
       if (!response.ok || typeof data.checkoutUrl !== "string" || typeof data.orderId !== "string") {
         throw new Error(data.error || "Could not start test checkout.");
       }
-      await rememberPortraitPhoto(data.orderId, photo);
+      await rememberPortraitPhoto(data.orderId, photo, photoProof);
       window.location.assign(data.checkoutUrl);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Could not start test checkout.");
@@ -37,7 +37,7 @@ export function PortraitTestCheckout({ photo, style }: { photo: File; style: Por
       <div className="mt-3 flex flex-wrap gap-3">
         {(["hd", "print"] as const).map((product) => (
           <button key={product} type="button" disabled={pending} onClick={() => start(product)} className="rounded-lg border border-stone-500 bg-white px-4 py-2 text-sm disabled:opacity-60">
-            Test {product === "hd" ? "HD" : "Print"} · ${(PORTRAIT_PRODUCTS[product].priceCents / 100).toFixed(2)}
+            Test {product === "hd" ? "HD" : "Print"} · ${(PORTRAIT_PRODUCTS[product].priceCents / 100).toFixed(2)}{creditsEnabled && ` · ${PORTRAIT_PRODUCTS[product].credits} credits`}
           </button>
         ))}
       </div>

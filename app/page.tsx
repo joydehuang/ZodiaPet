@@ -7,6 +7,8 @@ import { FeatureCard } from "@/components/FeatureCard";
 import { ARIA_MEMORY_FUNNEL } from "@/components/home/offer";
 import { PortraitHome } from "@/components/PortraitHome";
 import { portraitTestPayments } from "@/lib/portrait-test-payments";
+import { portraitCreditsEnabled } from "@/lib/portrait-credit-ledger";
+import { portraitPhotoCheckRequired } from "@/lib/image/portrait-photo-proof";
 import { portraitSocialMetadata } from "@/lib/portrait-social";
 
 const description = `Create an AI memory photo with Aria, the star dragon. Preview it, then pay ${ARIA_MEMORY_FUNNEL.priceLabel} once for the HD image. No subscription.`;
@@ -31,7 +33,8 @@ export const metadata: Metadata = portraitEnabled ? {
 
 export default function Home() {
   if (portraitEnabled) {
-    return <PortraitHome previewEnabled testCheckout={Boolean(portraitTestPayments())} />;
+    return <PortraitHome previewEnabled testCheckout={Boolean(portraitTestPayments())}
+      creditsEnabled={portraitCreditsEnabled()} photoCheckRequired={portraitPhotoCheckRequired()} />;
   }
 
   return (

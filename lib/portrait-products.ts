@@ -2,6 +2,7 @@ export const PORTRAIT_PRODUCTS = {
   hd: {
     title: "Pet Portrait — HD Pack",
     priceCents: 990,
+    credits: 15,
     currency: "USD",
     imageCount: 3,
     print: null,
@@ -10,6 +11,7 @@ export const PORTRAIT_PRODUCTS = {
   print: {
     title: "Pet Portrait — Print Pack",
     priceCents: 2990,
+    credits: 45,
     currency: "USD",
     imageCount: 3,
     print: { width: 2400, height: 3000, dpi: 300 },

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { supabaseRestUrl } from "@/lib/supabase/url";
 import { PORTRAIT_PRODUCTS, type PortraitProduct } from "@/lib/portrait-products";
 import { PortraitTestDelivery } from "@/components/PortraitTestDelivery";
+import { portraitEmailEnabled } from "@/lib/email/sendPortraitReadyEmail";
 import { portraitTestPayments } from "@/lib/portrait-test-payments";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export default async function PortraitOrderPage({ params }: { params: { id: stri
         {order ? (
           <>
             <p className="mt-4">{PORTRAIT_PRODUCTS[order.product].title}</p>
-            <PortraitTestDelivery orderId={params.id} print={order.product === "print"} />
+            <PortraitTestDelivery orderId={params.id} print={order.product === "print"} emailEnabled={portraitEmailEnabled()} />
           </>
         ) : <p className="mt-4">{order === null ? "Test order not available in this browser." : "Unable to check payment right now. Please refresh."}</p>}
         <Link href="/" className="mt-8 block underline">Back to ZodiaPet</Link>

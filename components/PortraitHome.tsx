@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { PORTRAIT_PRODUCTS } from "@/lib/portrait-products";
 import { PortraitTestCheckout } from "@/components/PortraitTestCheckout";
 import { PORTRAIT_STYLES } from "@/lib/portrait-styles";
+import { PortraitCreditWallet } from "@/components/PortraitCreditWallet";
+import { checkPortraitUpload } from "@/lib/portrait-upload-client";
 
 const examples = [
   "Golden retriever in burgundy royal attire",
@@ -12,13 +14,13 @@ const examples = [
   "Greyhound in Renaissance green velvet",
   "Softly lit memorial portrait of a white spaniel",
   "Watercolor portrait of an orange cat",
-  "Aria fantasy portrait of a lavender dragon",
+  "Aria fantasy portrait of a silver cat in lavender moonlight",
   "Memorial portrait of a black Labrador by a window",
   "Royal portrait of a tuxedo cat against deep blue",
 ];
 const questions = [
   ["Do I need to register?", "No account is needed to select a photo or preview it here."],
-  ["Is my photo uploaded?", "Choosing a photo only shows it in your browser. When you request an AI preview, your photo is sent to Volcengine Ark for that generation and is not made public by ZodiaPet."],
+  ["Is my photo uploaded?", "The browser first checks the photo on your device when supported. ZodiaPet's server verifies it before generation. Only when you request a portrait is your photo sent to Volcengine Ark. ZodiaPet does not make the uploaded photo public."],
   ["What kind of photo works best?", "Choose a sharp, well-lit photo with your pet’s face visible. Use JPEG, PNG, or WebP under 4 MB."],
   ["Is the preview free?", "Yes. The watermarked AI preview does not require payment or registration where AI previews are enabled."],
   ["Is there a subscription?", "No. The planned portrait packs are one-time purchases."],
@@ -39,6 +41,10 @@ const faq = {
 };
 
 function Example({ index }: { index: number }) {
+  if (index === 5) {
+    return <img src="/portrait-aria-cat.webp" alt={examples[index]} loading="lazy" width={640} height={640}
+      className="aspect-square w-full object-cover" />;
+  }
   return (
     <div className="relative aspect-square w-full overflow-hidden bg-stone-200">
       <img
@@ -52,7 +58,7 @@ function Example({ index }: { index: number }) {
   );
 }
 
-export function PortraitHome({ testCheckout = false, previewEnabled = false }: { testCheckout?: boolean; previewEnabled?: boolean }) {
+export function PortraitHome({ testCheckout = false, previewEnabled = false, creditsEnabled = false, photoCheckRequired = false }: { testCheckout?: boolean; previewEnabled?: boolean; creditsEnabled?: boolean; photoCheckRequired?: boolean }) {
   const [photo, setPhoto] = useState<File>();
   const [preview, setPreview] = useState("");
   const [error, setError] = useState("");
@@ -61,8 +67,14 @@ export function PortraitHome({ testCheckout = false, previewEnabled = false }: {
   const [resultUrl, setResultUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [walletRefresh, setWalletRefresh] = useState(0);
+  const [pet, setPet] = useState("");
+  const [photoProof, setPhotoProof] = useState("");
+  const [checkingPhoto, setCheckingPhoto] = useState(false);
+  const uploadCheck = useRef<AbortController>();
   const picker = useRef<HTMLInputElement>(null);
   const resultPanel = useRef<HTMLElement>(null);
+  useEffect(() => () => uploadCheck.current?.abort(), []);
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("style");
@@ -103,17 +115,35 @@ export function PortraitHome({ testCheckout = false, previewEnabled = false }: {
 
   function pick(file?: File) {
     if (!file || busy) return;
+    uploadCheck.current?.abort();
+    setCheckingPhoto(false);
+    setPhotoProof("");
+    setPet("");
+    setResult(undefined);
+    setPhoto(undefined);
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size >= 4 * 1024 * 1024 - 2048) {
       setError("Choose a JPEG, PNG, or WebP image smaller than 4 MB.");
       return;
     }
     setError("");
-    setResult(undefined);
     setPhoto(file);
+    if (!photoCheckRequired || !previewEnabled) return;
+    const controller = new AbortController();
+    uploadCheck.current = controller;
+    setCheckingPhoto(true);
+    void checkPortraitUpload(file, controller.signal).then((check) => {
+      if (controller.signal.aborted) return;
+      setPet(check.pet);
+      setPhotoProof(check.proof);
+    }).catch((failure) => {
+      if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not check your photo.");
+    }).finally(() => {
+      if (!controller.signal.aborted) setCheckingPhoto(false);
+    });
   }
 
   async function generate() {
-    if (!photo || busy || !previewEnabled) return;
+    if (!photo || busy || !previewEnabled || (photoCheckRequired && !photoProof)) return;
     setError("");
     setResult(undefined);
     setElapsed(0);
@@ -122,6 +152,7 @@ export function PortraitHome({ testCheckout = false, previewEnabled = false }: {
       const form = new FormData();
       form.set("photo", photo);
       form.set("style", style);
+      if (photoProof) form.set("proof", photoProof);
       const response = await fetch("/api/portrait-preview", { method: "POST", body: form });
       if (!response.ok) {
         const data = await response.json().catch(() => null);
@@ -132,6 +163,7 @@ export function PortraitHome({ testCheckout = false, previewEnabled = false }: {
       setError(failure instanceof Error ? failure.message : "Could not generate a preview.");
     } finally {
       setBusy(false);
+      setWalletRefresh((value) => value + 1);
     }
   }
 
@@ -157,7 +189,11 @@ export function PortraitHome({ testCheckout = false, previewEnabled = false }: {
           {preview && <img src={preview} alt="Your selected pet photo" onError={() => setError("This image could not be opened. Please choose another photo.")} className="mx-auto mb-4 max-h-48 rounded-lg object-contain" />}
           <button type="button" disabled={busy} onClick={() => picker.current?.click()} className="rounded-xl px-6 py-3 font-semibold text-[#77541f] after:absolute after:inset-0 disabled:opacity-60">{preview ? "Choose another photo" : "Drop a photo here, or tap to choose from your library"}</button>
         </div>
-        <p className="text-sm text-stone-700">No account needed · Your photo is only used to generate your portrait and won’t be made public.</p>
+        {checkingPhoto && <p role="status" className="text-sm">Checking whether your photo shows a dog or cat…</p>}
+        {pet && <p role="status" className="text-sm font-semibold text-emerald-800">Detected: {pet === "dog" ? "Dog" : "Cat"} · Ready to generate</p>}
+        {error && photoCheckRequired && !photoProof && <p role="alert" className="text-sm text-red-800">{error}</p>}
+        <p className="text-sm text-stone-700">{creditsEnabled ? "3 starter credits · No payment needed to preview" : "No account needed"} · Your photo won’t be made public.</p>
+        {photoCheckRequired && previewEnabled && <p className="text-xs text-stone-700">Selecting a photo starts a pet-only check on your device and our server. Ark receives your photo only when you request a portrait.</p>}
       </section>
       <div className="mx-auto max-w-4xl space-y-14 px-6 pb-16">
         <section id="portrait-styles">
@@ -166,9 +202,10 @@ export function PortraitHome({ testCheckout = false, previewEnabled = false }: {
             {PORTRAIT_STYLES.map(({ id, label }, index) => <button key={id} type="button" disabled={busy} aria-pressed={style === id} onClick={() => { setStyle(id); setResult(undefined); }} className={`overflow-hidden rounded-xl border-2 text-sm font-medium ${style === id ? "border-amber-800 bg-amber-50" : "border-stone-200 bg-white"}`}><Example index={index} /><span className="block p-3">{label}</span></button>)}
           </div>
           <div className="mt-4 space-y-2">
-            <button type="button" disabled={!photo || busy || !previewEnabled} onClick={generate} className="w-full rounded-xl bg-[#77541f] px-6 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Generating…" : "Generate free preview"}</button>
+            {creditsEnabled && <PortraitCreditWallet refresh={walletRefresh} />}
+            <button type="button" disabled={!photo || busy || !previewEnabled || (photoCheckRequired && !photoProof)} onClick={generate} className="w-full rounded-xl bg-[#77541f] px-6 py-3 font-semibold text-white disabled:opacity-50">{checkingPhoto ? "Checking photo…" : busy ? "Generating…" : "Generate free preview"}</button>
             {previewEnabled && <p className="text-xs text-stone-700">By generating, you send your selected photo to Volcengine Ark to make a watermarked preview.</p>}
-            {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+            {error && (!photoCheckRequired || photoProof) && <p role="alert" className="text-sm text-red-800">{error}</p>}
           </div>
         </section>
         {busy && <section aria-label="Generating preview" className="rounded-xl bg-white p-5">
@@ -179,13 +216,14 @@ export function PortraitHome({ testCheckout = false, previewEnabled = false }: {
         </section>}
         {resultUrl && <section ref={resultPanel} className="rounded-xl bg-white p-5">
           <h2 className="mb-3 font-serif text-3xl">Your portrait preview</h2>
+          {pet && <p className="mb-2 text-sm">Detected: {pet}</p>}
           <img src={resultUrl} alt="Your AI-generated portrait with a watermark across the center" className="mx-auto max-h-[34rem] rounded-xl" />
           <p className="mt-4 text-sm">Share the watermarked preview. The HD files are available after checkout in the test flow.</p>
           <div className="mt-3 flex flex-wrap gap-4 text-sm underline">
             <button type="button" onClick={sharePreview}>Share preview</button>
             <a href={resultUrl} download="zodiapet-preview.jpg">Save preview card</a>
           </div>
-          {testCheckout && photo && <PortraitTestCheckout photo={photo} style={style} />}
+          {testCheckout && photo && <PortraitTestCheckout photo={photo} photoProof={photoProof} style={style} creditsEnabled={creditsEnabled} />}
         </section>}
         <section className="rounded-2xl bg-stone-100 p-6">
           <h2 className="font-serif text-3xl">How it works</h2>
@@ -204,7 +242,7 @@ export function PortraitHome({ testCheckout = false, previewEnabled = false }: {
         <section>
           <h2 className="mb-4 font-serif text-3xl">Portrait packs</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            {Object.values(PORTRAIT_PRODUCTS).map((product) => <article key={product.title} className="rounded-xl border border-stone-300 bg-white p-6"><h3 className="font-serif text-xl">{product.title}</h3><p className="mt-2 text-2xl font-semibold">${(product.priceCents / 100).toFixed(2)} <span className="text-sm font-normal">USD · one-time</span></p><p className="mt-2 text-sm">{product.imageCount} high-resolution portraits{product.print ? " + 8 × 10 inch print files at 300 DPI" : ""}.</p></article>)}
+            {Object.values(PORTRAIT_PRODUCTS).map((product) => <article key={product.title} className="rounded-xl border border-stone-300 bg-white p-6"><h3 className="font-serif text-xl">{product.title}</h3><p className="mt-2 text-2xl font-semibold">${(product.priceCents / 100).toFixed(2)} <span className="text-sm font-normal">USD · one-time</span></p><p className="mt-2 text-sm">{creditsEnabled ? `${product.credits} credits · ` : ""}{product.imageCount} high-resolution portraits{product.print ? " + 8 × 10 inch print files at 300 DPI" : ""}.</p></article>)}
           </div>
           <p className="mt-3 text-sm text-stone-600">Coming soon. Checkout is not open yet.</p>
         </section>
@@ -214,7 +252,7 @@ export function PortraitHome({ testCheckout = false, previewEnabled = false }: {
         </section>
       </div>
       <div className="border-t border-stone-300">
-        <nav aria-label="Portrait and legal pages" className="mx-auto flex max-w-6xl flex-wrap gap-5 px-6 py-8 text-sm">
+        <nav aria-label="Explore portrait styles" className="mx-auto flex max-w-4xl flex-wrap gap-5 px-6 py-6 text-sm">
           {links.map(([href, label]) => <Link key={href} href={href} className="underline underline-offset-4">{label}</Link>)}
         </nav>
       </div>

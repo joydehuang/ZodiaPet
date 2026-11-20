@@ -2,6 +2,7 @@ import { ImageGenerationService, getImageProvider } from "@/lib/image-generation
 import { PORTRAIT_PRODUCTS, type PortraitProduct } from "@/lib/portrait-products";
 import { createPortraitPrint } from "./portrait-print";
 import { PORTRAIT_GROOMING_PROMPT, PORTRAIT_STYLES, type PortraitStyle } from "@/lib/portrait-styles";
+import { PORTRAIT_CREDIT_COST, withPortraitCredit } from "@/lib/portrait-credit-ledger";
 
 const generation = new ImageGenerationService(() => getImageProvider("volcengine"));
 
@@ -16,17 +17,18 @@ export async function generatePortraitPack(input: {
   orderId: string;
   product: PortraitProduct;
   style: PortraitStyle;
+  credits?: { accountId: string; userId: string; attempt: string; onDebit: (id: string) => void };
 }) {
   const product = PORTRAIT_PRODUCTS[input.product];
   const style = PORTRAIT_STYLES.find((entry) => entry.id === input.style);
   if (!style) throw new Error("Unknown portrait style.");
   const generated = await Promise.allSettled(compositions.slice(0, product.imageCount).map(async (composition, index) => {
-    const result = await generation.generate({
+    const request = {
       user_image: input.photo,
       companion_reference_image: input.photo,
       source_image: input.photo,
       scene: input.style,
-      format: "instagramPortrait",
+      format: "instagramPortrait" as const,
       external_id: `${input.orderId}-${index + 1}`,
       prompt: [
         "Create one portrait of the real pet in the reference photo. Preserve its species, recognizable face, coat markings, and eye color.",
@@ -35,7 +37,14 @@ export async function generatePortraitPack(input: {
         composition,
         "Do not add another animal, humans, text, watermarks, or a frame.",
       ].join(" "),
-    });
+    };
+    const result = input.credits ? await withPortraitCredit({
+      ...input.credits,
+      prompt: request.prompt,
+      cost: PORTRAIT_CREDIT_COST.hd,
+      reference: `${input.credits.attempt}-${index + 1}`,
+      run: () => getImageProvider("volcengine").generate(request),
+    }) : await generation.generate(request);
     return result.generated_memory_image;
   }));
   const originals = await Promise.all(generated.map(async (result) => {

@@ -13,6 +13,11 @@
   "dependencies": {
     "@huggingface/inference": "^4.13.23",
     "@radix-ui/react-slot": "^1.1.0",
+    "@tensorflow-models/coco-ssd": "2.2.3",
+    "@tensorflow/tfjs-backend-cpu": "4.22.0",
+    "@tensorflow/tfjs-converter": "4.22.0",
+    "@tensorflow/tfjs-core": "4.22.0",
+    "@vercel/functions": "2.2.13",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "framer-motion": "^11.11.0",

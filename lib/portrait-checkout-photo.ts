@@ -18,12 +18,13 @@ async function photoStore<T>(mode: IDBTransactionMode, action: (store: IDBObject
   }
 }
 
-export function rememberPortraitPhoto(orderId: string, photo: File) {
-  return photoStore("readwrite", (store) => store.put(photo, orderId));
+export function rememberPortraitPhoto(orderId: string, photo: File, proof?: string) {
+  return photoStore("readwrite", (store) => store.put({ photo, proof }, orderId));
 }
 
-export function readPortraitPhoto(orderId: string): Promise<File | undefined> {
-  return photoStore("readonly", (store) => store.get(orderId));
+export async function readPortraitPhoto(orderId: string): Promise<{ photo: File; proof?: string } | undefined> {
+  const entry: File | { photo: File; proof?: string } | undefined = await photoStore("readonly", (store) => store.get(orderId));
+  return entry instanceof File ? { photo: entry } : entry;
 }
 
 export function forgetPortraitPhoto(orderId: string) {

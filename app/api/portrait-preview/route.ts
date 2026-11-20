@@ -1,15 +1,20 @@
 import { randomUUID } from "node:crypto";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
+import { portraitWatermark } from "@/lib/image/portrait-watermark";
 import { ImageGenerationService, getImageProvider } from "@/lib/image-generation";
 import { PORTRAIT_GROOMING_PROMPT, PORTRAIT_STYLES } from "@/lib/portrait-styles";
+import { PORTRAIT_CREDIT_COST, portraitCreditsEnabled, PortraitCreditsError, requirePortraitCredits, withPortraitCredit } from "@/lib/portrait-credit-ledger";
+import { ensurePortraitWallet, portraitCreditUser, PORTRAIT_SESSION_COOKIE } from "@/lib/portrait-credit-session";
+import { PortraitPhotoError, screenPortraitPhoto } from "@/lib/image/screen-portrait-photo";
+import { portraitPhotoCheckRequired, signPortraitPhoto, verifyPortraitPhoto } from "@/lib/image/portrait-photo-proof";
 
 export const maxDuration = 90;
 const maxBytes = 4 * 1024 * 1024;
 const arkEndpoint = "https://ark.cn-beijing.volces.com/api/v3/images/generations";
 const generation = new ImageGenerationService(() => getImageProvider("volcengine"));
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   if (process.env.PORTRAIT_PREVIEW_ENABLED !== "true" ||
       (process.env.VOLCENGINE_IMAGE_API_URL && process.env.VOLCENGINE_IMAGE_API_URL !== arkEndpoint)) {
     return NextResponse.json({ error: "AI previews are not enabled in this environment." }, { status: 503 });
@@ -22,8 +27,9 @@ export async function POST(request: Request) {
 
   const form = await request.formData().catch(() => null);
   const file = form?.get("photo");
+  const checking = form?.get("action") === "check-photo";
   const style = PORTRAIT_STYLES.find((entry) => entry.id === form?.get("style"));
-  if (!(file instanceof File) || !file.size || file.size >= maxBytes || !style) {
+  if (!(file instanceof File) || !file.size || file.size >= maxBytes || (!checking && !style)) {
     return NextResponse.json({ error: "Choose a pet photo and portrait style." }, { status: 400 });
   }
 
@@ -40,12 +46,27 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await generation.generate({
+    if (checking) {
+      const pet = await screenPortraitPhoto(photo);
+      return NextResponse.json({ pet, proof: await signPortraitPhoto(file, pet) }, { headers: { "Cache-Control": "private, no-store" } });
+    }
+    if (!style) return NextResponse.json({ error: "Choose a portrait style." }, { status: 400 });
+    const requiresCheck = portraitPhotoCheckRequired();
+    const pet = requiresCheck ? await verifyPortraitPhoto(file, form?.get("proof") ?? null) : null;
+    if (requiresCheck && !pet) {
+      return NextResponse.json({ error: "Select your photo again so we can check it before generating." }, { status: 422 });
+    }
+    const credits = portraitCreditsEnabled();
+    const user = credits ? await portraitCreditUser(request.cookies.get(PORTRAIT_SESSION_COOKIE)?.value) : null;
+    if (credits && !user) return NextResponse.json({ error: "Sign in by email to get three free preview credits." }, { status: 401 });
+    const wallet = user ? await ensurePortraitWallet(user) : null;
+    if (wallet) await requirePortraitCredits(wallet.accountId, PORTRAIT_CREDIT_COST.preview);
+    const input = {
       user_image: photo,
       companion_reference_image: photo,
       source_image: photo,
       scene: style.id,
-      format: "instagramPortrait",
+      format: "instagramPortrait" as const,
       external_id: randomUUID(),
       prompt: [
         "Make a fine-art portrait of the real pet in this photo. Preserve its recognizable face, coat markings, eye color, and species.",
@@ -53,15 +74,23 @@ export async function POST(request: Request) {
         style.prompt,
         "One animal only. Center the pet’s eyes and face in the middle of the vertical composition. No text, frames, or artwork signatures.",
       ].join(" "),
-    });
-    const overlay = Buffer.from(`<svg width="640" height="800" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(-20 320 400)" text-anchor="middle" font-family="sans-serif" font-weight="bold" paint-order="stroke" stroke="#352310" stroke-width="2" fill="#fff8e7"><text x="320" y="295" font-size="30" opacity=".50">ZODIAPET PREVIEW</text><text x="320" y="410" font-size="48" opacity=".78">ZODIAPET PREVIEW</text><text x="320" y="525" font-size="30" opacity=".50">ZODIAPET PREVIEW</text></g></svg>`);
-    const image = await sharp(await result.generated_memory_image.arrayBuffer(), { limitInputPixels: 25_000_000 })
-      .rotate().resize({ width: 640, height: 800, fit: "cover" })
-      .composite([{ input: overlay }]).jpeg({ quality: 85 }).toBuffer();
+    };
+    const generate = async () => {
+      const result = wallet ? await getImageProvider("volcengine").generate(input) : await generation.generate(input);
+      return sharp(await result.generated_memory_image.arrayBuffer(), { limitInputPixels: 25_000_000 })
+        .rotate().resize({ width: 640, height: 800, fit: "cover" })
+        .composite([{ input: portraitWatermark() }]).jpeg({ quality: 85 }).toBuffer();
+    };
+    const image = wallet ? await withPortraitCredit({
+      ...wallet, prompt: input.prompt, cost: PORTRAIT_CREDIT_COST.preview, reference: input.external_id, run: generate,
+    }) : await generate();
     return new Response(new Uint8Array(image), {
-      headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
+      headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", ...(pet && { "X-Portrait-Pet": pet }) },
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof PortraitPhotoError || error instanceof PortraitCreditsError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     return NextResponse.json({ error: "Could not generate your portrait. Try another photo or try again shortly." }, { status: 502 });
   }
 }

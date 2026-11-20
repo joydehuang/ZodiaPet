@@ -44,7 +44,39 @@ test API key and webhook secret:
 5. Check that a different browser cannot access the order, unpaid orders cannot
    download, and HD orders cannot download print files. Test both tiers.
 
-The test flow does not email backup links and does not collect real payments.
+The test flow does not collect real payments. For optional download emails,
+apply `supabase/portrait-delivery-email-migration.sql`, set a random
+`PORTRAIT_EMAIL_LINK_SECRET` (for example, generate it with
+`openssl rand -hex 32`), and configure the existing `RESEND_API_KEY` and
+`EMAIL_FROM`. Email links require an HTTPS `NEXT_PUBLIC_SITE_URL` and expire
+ten days after payment. Vercel runs generation in the background once the job
+has started; retain the same order link for retries if generation fails.
+
+## Metered generation in Creem test mode
+
+1. Keep `PORTRAIT_CREDITS_ENABLED` off until setup and verification. Apply
+   `supabase/portrait-credits-migration.sql`.
+2. Configure the verified Creem sandbox AI generation credit packs from
+   `.env.portrait-credits.example`: $9.90 for 15 credits
+   (`prod_1hGvXAz8XRC7XE1WHw8Gqk`) and $29.90 for 45 credits
+   (`prod_3cbFyj3hGsklitidTqqUT6`). Do not reuse the old checkout-only IDs.
+3. Add `credits.granted` to the test webhook. It never grants credits. The UI
+   reads the live balance directly from Creem.
+4. Photo screening uses COCO-SSD in the browser and on the server, not a
+   paid vision API. Both runtimes need access to the model weights. The server
+   signs its approval for the exact file; failed or uncertain results block
+   generation. Test clear cats and dogs, people, mixed photos, and small or
+   partly obscured subjects before enabling the public flow.
+5. Allow `/?portraitSignIn=1` for the site origin in Supabase Auth. A verified
+   email gets three starter credits when its wallet is created. Resolve any
+   existing Creem customer with a conflicting external ID before rollout.
+6. Test one credit per preview, five per HD generation, and failure reversal.
+   Print files come from HD images and incur no extra credits. Unconfirmed
+   reversals are logged for reconciliation.
+
+The Print Pack initially spends 15 of its 45 credits. The remaining credits
+are visible and usable for previews. Standalone HD generation without
+another checkout is not implemented.
 
 Before enabling live checkout, verify that each order delivers three distinct HD
 portraits, that the Print Pack also delivers 2400 × 3000 px files at 300 DPI,

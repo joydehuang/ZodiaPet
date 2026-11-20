@@ -7,39 +7,26 @@ import { FeatureCard } from "@/components/FeatureCard";
 import { ARIA_MEMORY_FUNNEL } from "@/components/home/offer";
 import { PortraitHome } from "@/components/PortraitHome";
 import { portraitTestPayments } from "@/lib/portrait-test-payments";
+import { portraitSocialMetadata } from "@/lib/portrait-social";
 
 const description = `Create an AI memory photo with Aria, the star dragon. Preview it, then pay ${ARIA_MEMORY_FUNNEL.priceLabel} once for the HD image. No subscription.`;
+const portraitTitle = "AI Pet Portraits From Your Photo — Royal & Memorial";
+const portraitDescription = "Turn a favorite photo into a painterly dog or cat portrait. Try a free watermarked preview, then choose a one-time HD or print-ready pack from $9.90.";
+const ariaTitle = "ZodiaPet — An AI memory photo with Aria";
 
 const portraitEnabled = process.env.PORTRAIT_PREVIEW_ENABLED === "true" &&
   process.env.PORTRAIT_HOME_ENABLED !== "false";
 
 export const metadata: Metadata = portraitEnabled ? {
-  title: { absolute: "AI Pet Portraits From Your Photo — Royal & Memorial" },
-  description: "Upload one photo and preview a watermarked pet portrait for free. No account needed.",
+  title: { absolute: portraitTitle },
+  description: portraitDescription,
   alternates: { canonical: "/" },
+  ...portraitSocialMetadata(portraitTitle, portraitDescription, "/"),
 } : {
-  title: { absolute: "ZodiaPet — An AI memory photo with Aria" },
+  title: { absolute: ariaTitle },
   description,
-  openGraph: {
-    title: "ZodiaPet — An AI memory photo with Aria",
-    description,
-    type: "website",
-    siteName: "ZodiaPet",
-    images: [
-      {
-        url: "/pets/aria/aria-hero.png",
-        width: 1024,
-        height: 1024,
-        alt: "Aria, the ZodiaPet star dragon",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "ZodiaPet — An AI memory photo with Aria",
-    description,
-    images: ["/pets/aria/aria-hero.png"],
-  },
+  alternates: { canonical: "/" },
+  ...portraitSocialMetadata(ariaTitle, description, "/"),
 };
 
 export default function Home() {

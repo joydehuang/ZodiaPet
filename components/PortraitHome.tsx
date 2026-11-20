@@ -27,9 +27,6 @@ const questions = [
 const links = [
   ["/royal-pet-portrait", "Royal Pet Portrait"],
   ["/pet-memorial-portrait", "Pet Memorial Portrait"],
-  ["/discover", "Discover"],
-  ["/privacy", "Privacy"],
-  ["/terms", "Terms"],
 ];
 const faq = {
   "@context": "https://schema.org",
@@ -148,8 +145,9 @@ export function PortraitHome({ testCheckout = false, previewEnabled = false }: {
   return (
     <main className="bg-[#fbf7ee] text-[#39291d]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq) }} />
-      <header className="mx-auto max-w-4xl px-6 py-4">
+      <header className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-6 py-4">
         <Link href="/" className="font-serif text-2xl font-semibold">ZodiaPet</Link>
+        <Link href="/discover" className="text-sm underline underline-offset-4">Discover</Link>
       </header>
       <section id="portrait-tool" className="mx-auto max-w-4xl space-y-5 px-6 pb-9 pt-5 text-center sm:pt-8">
         <h1 className="font-serif text-4xl leading-tight sm:text-5xl">AI Pet Portrait From Your Photo</h1>
@@ -215,11 +213,11 @@ export function PortraitHome({ testCheckout = false, previewEnabled = false }: {
           {questions.map(([question, answer]) => <details key={question} className="border-b border-stone-300 py-4"><summary className="cursor-pointer font-medium">{question}</summary><p className="mt-2 text-stone-700">{answer}</p></details>)}
         </section>
       </div>
-      <footer className="border-t border-stone-300">
+      <div className="border-t border-stone-300">
         <nav aria-label="Portrait and legal pages" className="mx-auto flex max-w-6xl flex-wrap gap-5 px-6 py-8 text-sm">
           {links.map(([href, label]) => <Link key={href} href={href} className="underline underline-offset-4">{label}</Link>)}
         </nav>
-      </footer>
+      </div>
     </main>
   );
 }

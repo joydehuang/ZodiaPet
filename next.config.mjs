@@ -7,6 +7,7 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
   async redirects() {
     return [
+      { source: "/create", destination: "/discover", statusCode: 301 },
       {
         source: "/:path((?!beads/|id-photo/|resume/|invite/).+)/",
         destination: "/:path",

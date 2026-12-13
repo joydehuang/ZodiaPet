@@ -43,6 +43,14 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        <script
+          defer
+          src="https://www.pvuv.ai/f.js"
+          data-site="3mRz4fwg"
+          data-api="https://in.pvuv.ai"
+        />
+      </head>
       <body className="brand-theme font-sans antialiased">
         <RoutePreloader />
         {children}
